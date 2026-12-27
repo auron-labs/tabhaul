@@ -28,7 +28,12 @@ type Router struct {
 	authService *auth.Service
 	mailer      *mailer.Mailer
 	rateLimiter *rateLimiter
+	// pairingLimiter caps guesses at the short pairing codes. It is shared by
+	// all callers: they have no device yet, and a proxy hides their address.
+	pairingLimiter *rateLimiter
 }
+
+const pairingAttemptsPerMinute = 10
 
 var (
 	metricsMu          sync.Mutex
@@ -40,12 +45,13 @@ var (
 // NewRouter creates a new API router
 func NewRouter(db *storage.DB, cfg *config.Config) http.Handler {
 	r := &Router{
-		Router:      mux.NewRouter(),
-		db:          db,
-		config:      cfg,
-		authService: auth.NewService(db, cfg),
-		mailer:      mailer.New(cfg),
-		rateLimiter: newRateLimiter(cfg.RateLimitPerMinute, time.Minute),
+		Router:         mux.NewRouter(),
+		db:             db,
+		config:         cfg,
+		authService:    auth.NewService(db, cfg),
+		mailer:         mailer.New(cfg),
+		rateLimiter:    newRateLimiter(cfg.RateLimitPerMinute, time.Minute),
+		pairingLimiter: newRateLimiter(pairingAttemptsPerMinute, time.Minute),
 	}
 
 	r.setupRoutes()
@@ -317,12 +323,7 @@ func (r *Router) rateLimitMiddleware(next http.Handler) http.Handler {
 		}
 		allowed, retryAfter := r.rateLimiter.allow(deviceID)
 		if !allowed {
-			seconds := int(retryAfter.Seconds())
-			if seconds < 1 {
-				seconds = 1
-			}
-			w.Header().Set("Retry-After", fmt.Sprintf("%d", seconds))
-			writeError(w, "Rate limit exceeded", http.StatusTooManyRequests)
+			writeTooManyRequests(w, "Rate limit exceeded", retryAfter)
 			return
 		}
 		next.ServeHTTP(w, req)
@@ -370,6 +371,15 @@ func writeDeviceAuthFailure(w http.ResponseWriter, err error) {
 
 func writeSimpleUnauthorized(w http.ResponseWriter, message string) {
 	writeJSONStatus(w, http.StatusUnauthorized, map[string]string{"error": message})
+}
+
+func writeTooManyRequests(w http.ResponseWriter, message string, retryAfter time.Duration) {
+	seconds := int(retryAfter.Seconds())
+	if seconds < 1 {
+		seconds = 1
+	}
+	w.Header().Set("Retry-After", fmt.Sprintf("%d", seconds))
+	writeError(w, message, http.StatusTooManyRequests)
 }
 
 func writeError(w http.ResponseWriter, message string, statusCode int) {

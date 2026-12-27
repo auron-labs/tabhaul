@@ -8,6 +8,8 @@ import (
 	"net/http/httptest"
 	"path/filepath"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -193,6 +195,54 @@ func TestPairingCodeFlow(t *testing.T) {
 	defer badResp.Body.Close()
 	if badResp.StatusCode != http.StatusUnauthorized {
 		t.Errorf("expected 401 for bad code, got %d", badResp.StatusCode)
+	}
+}
+
+// TestPairingAttemptLimit ensures a burst of guesses is cut off, and that a
+// correct code is refused too once it is. Otherwise guessing could continue.
+func TestPairingAttemptLimit(t *testing.T) {
+	server := setupTestServerWith(t, nil)
+	defer server.Close()
+	defer server.DB.Close()
+
+	status, raw := authedRequest(t, "POST", server.URL+"/auth/pairing", mintDeviceToken(t, server), nil)
+	if status != http.StatusOK {
+		t.Fatalf("expected 200, got %d: %s", status, raw)
+	}
+	var codeResp map[string]string
+	if err := json.Unmarshal(raw, &codeResp); err != nil {
+		t.Fatalf("decode pairing response: %v", err)
+	}
+
+	register := func(code string) *http.Response {
+		t.Helper()
+		body, _ := json.Marshal(models.PairingRequest{PairingCode: code, DeviceName: "Guesser"})
+		resp, err := http.Post(server.URL+"/devices/register", "application/json", bytes.NewBuffer(body))
+		if err != nil {
+			t.Fatalf("register request failed: %v", err)
+		}
+		resp.Body.Close()
+		return resp
+	}
+
+	const guesses = 50
+	var wg sync.WaitGroup
+	var checked atomic.Int32
+	for range guesses {
+		wg.Go(func() {
+			if register("not-a-code").StatusCode == http.StatusUnauthorized {
+				checked.Add(1)
+			}
+		})
+	}
+	wg.Wait()
+	if n := checked.Load(); n == 0 || n > 10 {
+		t.Errorf("expected at most 10 of %d parallel guesses to be checked, got %d", guesses, n)
+	}
+
+	resp := register(codeResp["pairing_code"])
+	if resp.StatusCode != http.StatusTooManyRequests || resp.Header.Get("Retry-After") == "" {
+		t.Errorf("expected 429 with Retry-After for a correct code, got %d", resp.StatusCode)
 	}
 }
 

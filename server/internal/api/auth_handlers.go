@@ -211,6 +211,13 @@ func (r *Router) registerDevice(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
+	// Count the attempt before checking the code, so parallel guesses cannot
+	// all pass the limit at once.
+	if allowed, retryAfter := r.pairingLimiter.allow(""); !allowed {
+		writeTooManyRequests(w, "Too many pairing attempts. Try again in a minute.", retryAfter)
+		return
+	}
+
 	browser := req.Header.Get("X-Browser")
 	if browser == "" {
 		browser = "unknown"
