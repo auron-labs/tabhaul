@@ -4,7 +4,7 @@ import (
 	"context"
 )
 
-// Context keys for storing user information
+// Context keys for storing user information.
 type contextKey string
 
 const (
@@ -12,12 +12,12 @@ const (
 	deviceIDKey contextKey = "device_id"
 )
 
-// setUserID stores user ID in context
+// setUserID stores user ID in context.
 func setUserID(ctx context.Context, userID string) context.Context {
 	return context.WithValue(ctx, userIDKey, userID)
 }
 
-// getUserID retrieves user ID from context
+// getUserID retrieves user ID from context.
 func getUserID(ctx context.Context) string {
 	if userID, ok := ctx.Value(userIDKey).(string); ok {
 		return userID
@@ -25,12 +25,12 @@ func getUserID(ctx context.Context) string {
 	return ""
 }
 
-// setDeviceID stores device ID in context
+// setDeviceID stores device ID in context.
 func setDeviceID(ctx context.Context, deviceID string) context.Context {
 	return context.WithValue(ctx, deviceIDKey, deviceID)
 }
 
-// getDeviceID retrieves device ID from context
+// getDeviceID retrieves device ID from context.
 func getDeviceID(ctx context.Context) string {
 	if deviceID, ok := ctx.Value(deviceIDKey).(string); ok {
 		return deviceID

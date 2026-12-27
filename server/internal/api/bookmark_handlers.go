@@ -3,14 +3,13 @@ package api
 import (
 	"database/sql"
 	"encoding/json"
+	"keepsync-server/internal/models"
 	"log"
 	"net/http"
 	"strings"
-
-	"keepsync-server/internal/models"
 )
 
-// getBookmarks handles GET /bookmarks
+// getBookmarks handles GET /bookmarks.
 func (r *Router) getBookmarks(w http.ResponseWriter, req *http.Request) {
 	userID := getUserID(req.Context())
 	tx, err := r.db.Begin()

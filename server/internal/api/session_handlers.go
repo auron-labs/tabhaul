@@ -2,14 +2,14 @@ package api
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
+	"keepsync-server/internal/models"
 	"log"
 	"net/http"
 	"strconv"
 	"strings"
 	"time"
-
-	"keepsync-server/internal/models"
 )
 
 // normalizeAggregatedHistoryTimestamp converts SQLite / driver text like
@@ -32,11 +32,11 @@ func normalizeAggregatedHistoryTimestamp(s string) string {
 // SQLite MIN/MAX on DATETIME often surface as TEXT to the driver; scan as string and parse.
 func parseAggregatedHistoryTime(ns sql.NullString) (time.Time, error) {
 	if !ns.Valid {
-		return time.Time{}, fmt.Errorf("null timestamp")
+		return time.Time{}, errors.New("null timestamp")
 	}
 	raw := strings.TrimSpace(ns.String)
 	if raw == "" {
-		return time.Time{}, fmt.Errorf("empty timestamp")
+		return time.Time{}, errors.New("empty timestamp")
 	}
 	norm := normalizeAggregatedHistoryTimestamp(raw)
 	candidates := []string{norm, raw}

@@ -10,17 +10,17 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-// DB wraps the database connection
+// DB wraps the database connection.
 type DB struct {
 	*sql.DB
 }
 
-// NewDB creates a new database connection
+// NewDB creates a new database connection.
 func NewDB(databaseURL string) (*DB, error) {
 	// Create directory if it doesn't exist (for SQLite)
 	if filepath.Ext(databaseURL) == ".db" {
 		dir := filepath.Dir(databaseURL)
-		if err := os.MkdirAll(dir, 0755); err != nil {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
 			return nil, fmt.Errorf("failed to create data directory: %w", err)
 		}
 	}

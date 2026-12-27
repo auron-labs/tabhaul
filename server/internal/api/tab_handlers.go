@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"keepsync-server/internal/models"
 	"log"
 	"net/http"
 	"strconv"
@@ -13,8 +14,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-
-	"keepsync-server/internal/models"
 )
 
 // uploadSnapshot handles POST /tabs/snapshot
@@ -120,7 +119,6 @@ func (r *Router) uploadSnapshot(w http.ResponseWriter, req *http.Request) {
 			writeError(w, "Database error", http.StatusInternalServerError)
 			return
 		}
-
 	}
 
 	// Check quota status
@@ -163,7 +161,7 @@ func (r *Router) uploadSnapshot(w http.ResponseWriter, req *http.Request) {
 	writeJSON(w, response)
 }
 
-// uploadEvents handles POST /tabs/events
+// uploadEvents handles POST /tabs/events.
 func (r *Router) uploadEvents(w http.ResponseWriter, req *http.Request) {
 	userID := getUserID(req.Context())
 	deviceID := getDeviceID(req.Context())
@@ -387,7 +385,7 @@ func (r *Router) uploadEvents(w http.ResponseWriter, req *http.Request) {
 	writeJSON(w, response)
 }
 
-// getCurrentTabs handles GET /tabs/current
+// getCurrentTabs handles GET /tabs/current.
 func (r *Router) getCurrentTabs(w http.ResponseWriter, req *http.Request) {
 	userID := getUserID(req.Context())
 

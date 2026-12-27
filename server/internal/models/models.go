@@ -4,7 +4,7 @@ import (
 	"time"
 )
 
-// User represents a user in the system
+// User represents a user in the system.
 type User struct {
 	ID             string    `json:"id" db:"id"`
 	Email          string    `json:"email,omitempty" db:"email"`
@@ -13,7 +13,7 @@ type User struct {
 	QuotaUsedBytes int64     `json:"quota_used_bytes" db:"quota_used_bytes"`
 }
 
-// Device represents a browser/device registered to a user
+// Device represents a browser/device registered to a user.
 type Device struct {
 	ID         string     `json:"id" db:"id"`
 	UserID     string     `json:"user_id" db:"user_id"`
@@ -24,7 +24,7 @@ type Device struct {
 	RevokedAt  *time.Time `json:"revoked_at,omitempty" db:"revoked_at"`
 }
 
-// TabCurrent represents the current state of tabs for a device
+// TabCurrent represents the current state of tabs for a device.
 type TabCurrent struct {
 	ID           string    `json:"id" db:"id"`
 	UserID       string    `json:"user_id" db:"user_id"`
@@ -41,7 +41,7 @@ type TabCurrent struct {
 	Version      int64     `json:"version" db:"version"`
 }
 
-// TabHistory represents historical tab events (append-only)
+// TabHistory represents historical tab events (append-only).
 type TabHistory struct {
 	ID               string    `json:"id" db:"id"`
 	UserID           string    `json:"user_id" db:"user_id"`
@@ -58,7 +58,7 @@ type TabHistory struct {
 	UpdateTriggers string `json:"update_triggers,omitempty" db:"update_triggers"`
 }
 
-// AuthToken represents authentication tokens for devices
+// AuthToken represents authentication tokens for devices.
 type AuthToken struct {
 	ID        string    `json:"id" db:"id"`
 	UserID    string    `json:"user_id" db:"user_id"`
@@ -70,7 +70,7 @@ type AuthToken struct {
 	Revoked   bool      `json:"revoked" db:"revoked"`
 }
 
-// TabSnapshot represents a full snapshot of tabs for uploading/downloading
+// TabSnapshot represents a full snapshot of tabs for uploading/downloading.
 type TabSnapshot struct {
 	DeviceID   string    `json:"device_id"`
 	Browser    string    `json:"browser"`
@@ -79,7 +79,7 @@ type TabSnapshot struct {
 	Tabs       []TabInfo `json:"tabs"`
 }
 
-// TabInfo represents individual tab information for API transfers
+// TabInfo represents individual tab information for API transfers.
 type TabInfo struct {
 	// TabIDHash is the stable id for this row in tabs_current; matches
 	// tab_correlation_id on events from the same browser tab (same tab id, any URL).
@@ -97,7 +97,7 @@ type TabInfo struct {
 	LastActiveAt time.Time `json:"last_active_at"`
 }
 
-// TabEvent represents a tab change event
+// TabEvent represents a tab change event.
 type TabEvent struct {
 	EventType        string `json:"event_type"` // create, update, close, focus, history
 	URL              string `json:"url"`
@@ -105,13 +105,13 @@ type TabEvent struct {
 	FaviconURL       string `json:"favicon_url,omitempty"`
 	WindowID         int    `json:"window_id"`
 	TabCorrelationID string `json:"tab_correlation_id"`
-	// ClientTabID is the browser’s tabs.Tab.id (optional, for server debug logs only).
+	// ClientTabID is the browser's tabs.Tab.id (optional, for server debug logs only).
 	ClientTabID    int       `json:"client_tab_id,omitempty"`
 	OccurredAt     time.Time `json:"occurred_at"`
 	UpdateTriggers string    `json:"update_triggers,omitempty"`
 }
 
-// QuotaStatus represents current quota usage
+// QuotaStatus represents current quota usage.
 type QuotaStatus struct {
 	Status     string `json:"status"` // ok, warn, prune
 	UsageMB    int64  `json:"usage_mb"`
@@ -133,17 +133,17 @@ type QuotaHistoryEvent struct {
 	URL        string `json:"url"`
 }
 
-// DeviceListResponse represents the response for device listing
+// DeviceListResponse represents the response for device listing.
 type DeviceListResponse struct {
 	Devices []Device `json:"devices"`
 }
 
-// TabsCurrentResponse represents the response for current tabs
+// TabsCurrentResponse represents the response for current tabs.
 type TabsCurrentResponse struct {
 	Devices []TabSnapshot `json:"devices"`
 }
 
-// HistoryResponse represents paginated history response
+// HistoryResponse represents paginated history response.
 type HistoryResponse struct {
 	Items      []TabHistory `json:"items"`
 	NextCursor string       `json:"next_cursor,omitempty"`
@@ -222,18 +222,18 @@ type VisitsResponse struct {
 
 // API Request/Response structures
 
-// MagicLinkRequest represents magic link authentication request
+// MagicLinkRequest represents magic link authentication request.
 type MagicLinkRequest struct {
 	Email      string `json:"email"`
 	DeviceName string `json:"device_name,omitempty"`
 }
 
-// ActivateRequest represents device activation request
+// ActivateRequest represents device activation request.
 type ActivateRequest struct {
 	Token string `json:"token"`
 }
 
-// ActivateResponse represents device activation response
+// ActivateResponse represents device activation response.
 type ActivateResponse struct {
 	DeviceToken string    `json:"device_token"`
 	UserID      string    `json:"user_id"`
@@ -241,7 +241,7 @@ type ActivateResponse struct {
 	ExpiresAt   time.Time `json:"expires_at"`
 }
 
-// PairingRequest represents device pairing request
+// PairingRequest represents device pairing request.
 type PairingRequest struct {
 	PairingCode string `json:"pairing_code"`
 	DeviceName  string `json:"device_name"`
@@ -259,7 +259,7 @@ type SnapshotRequest struct {
 	Tabs        []TabInfo `json:"tabs"`
 }
 
-// SnapshotResponse represents tab snapshot upload response
+// SnapshotResponse represents tab snapshot upload response.
 type SnapshotResponse struct {
 	Acknowledged  bool        `json:"acknowledged"`
 	ServerVersion int64       `json:"server_version"`
@@ -276,12 +276,12 @@ type SnapshotConflictResponse struct {
 	Hint          string `json:"hint,omitempty"`
 }
 
-// EventsRequest represents tab events upload request
+// EventsRequest represents tab events upload request.
 type EventsRequest struct {
 	Events []TabEvent `json:"events"`
 }
 
-// EventsResponse represents tab events upload response
+// EventsResponse represents tab events upload response.
 type EventsResponse struct {
 	Acknowledged     bool  `json:"acknowledged"`
 	AppliedCount     int   `json:"applied_count"`

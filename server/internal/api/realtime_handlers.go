@@ -137,7 +137,7 @@ func notifyUser(userID, payload string) {
 	}
 }
 
-// handleWebSocket handles GET /realtime/ws
+// handleWebSocket handles GET /realtime/ws.
 func (r *Router) handleWebSocket(w http.ResponseWriter, req *http.Request) {
 	userID := getUserID(req.Context())
 	deviceID := getDeviceID(req.Context())
@@ -229,7 +229,7 @@ func (r *Router) handleWebSocket(w http.ResponseWriter, req *http.Request) {
 	log.Printf("WebSocket disconnected: user=%s device=%s", userID, deviceID)
 }
 
-// handleSSE handles GET /realtime/sse
+// handleSSE handles GET /realtime/sse.
 func (r *Router) handleSSE(w http.ResponseWriter, req *http.Request) {
 	userID := getUserID(req.Context())
 	deviceID := getDeviceID(req.Context())

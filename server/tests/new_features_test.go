@@ -4,6 +4,11 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"keepsync-server/internal/api"
+	"keepsync-server/internal/auth"
+	"keepsync-server/internal/config"
+	"keepsync-server/internal/models"
+	"keepsync-server/internal/storage"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -12,12 +17,6 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
-
-	"keepsync-server/internal/api"
-	"keepsync-server/internal/auth"
-	"keepsync-server/internal/config"
-	"keepsync-server/internal/models"
-	"keepsync-server/internal/storage"
 )
 
 // setupTestServerWith constructs a TestServer with config overrides applied
@@ -153,7 +152,7 @@ func TestPairingCodeFlow(t *testing.T) {
 		PairingCode: pairingCode,
 		DeviceName:  "Paired Device",
 	})
-	regReq, _ := http.NewRequest("POST", server.URL+"/devices/register",
+	regReq, _ := http.NewRequest(http.MethodPost, server.URL+"/devices/register",
 		bytes.NewBuffer(regBody))
 	regReq.Header.Set("Content-Type", "application/json")
 	regReq.Header.Set("X-Browser", "firefox")
@@ -267,7 +266,7 @@ func TestBodySizeLimit(t *testing.T) {
 		}},
 	})
 
-	req, _ := http.NewRequest("POST", server.URL+"/tabs/snapshot", bytes.NewBuffer(payload))
+	req, _ := http.NewRequest(http.MethodPost, server.URL+"/tabs/snapshot", bytes.NewBuffer(payload))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+deviceToken)
 
@@ -298,8 +297,8 @@ func TestRateLimit(t *testing.T) {
 	deviceToken := mintDeviceToken(t, server)
 
 	var saw429 bool
-	for i := 0; i < 20; i++ {
-		req, _ := http.NewRequest("GET", server.URL+"/quota", nil)
+	for i := range 20 {
+		req, _ := http.NewRequest(http.MethodGet, server.URL+"/quota", nil)
 		req.Header.Set("Authorization", "Bearer "+deviceToken)
 		resp, err := http.DefaultClient.Do(req)
 		if err != nil {
@@ -356,7 +355,7 @@ func mintDeviceToken(t *testing.T, server *TestServer) string {
 	}
 
 	activate, _ := json.Marshal(models.ActivateRequest{Token: token})
-	req, _ := http.NewRequest("POST", server.URL+"/auth/activate", bytes.NewBuffer(activate))
+	req, _ := http.NewRequest(http.MethodPost, server.URL+"/auth/activate", bytes.NewBuffer(activate))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("X-Browser", "chrome")
 	req.Header.Set("X-Device-Name", "Helper Browser")

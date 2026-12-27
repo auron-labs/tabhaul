@@ -5,24 +5,24 @@ import (
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
+	"errors"
 	"fmt"
+	"keepsync-server/internal/config"
+	"keepsync-server/internal/models"
+	"keepsync-server/internal/storage"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
-
-	"keepsync-server/internal/config"
-	"keepsync-server/internal/models"
-	"keepsync-server/internal/storage"
 )
 
 // lastSeenThrottleInterval avoids hammering the devices row on every
 // authed request while snapshot/events hold other table locks.
 const lastSeenThrottleInterval = 5 * time.Second
 
-// Service handles authentication operations
+// Service handles authentication operations.
 type Service struct {
 	db     *storage.DB
 	config *config.Config
@@ -32,7 +32,7 @@ type Service struct {
 	lastSeenAt sync.Map
 }
 
-// NewService creates a new authentication service
+// NewService creates a new authentication service.
 func NewService(db *storage.DB, config *config.Config) *Service {
 	return &Service{
 		db:     db,
@@ -40,7 +40,7 @@ func NewService(db *storage.DB, config *config.Config) *Service {
 	}
 }
 
-// Claims represents JWT token claims
+// Claims represents JWT token claims.
 type Claims struct {
 	UserID   string `json:"user_id"`
 	DeviceID string `json:"device_id"`
@@ -48,7 +48,7 @@ type Claims struct {
 	jwt.RegisteredClaims
 }
 
-// GenerateMagicLink creates a magic link token for user authentication
+// GenerateMagicLink creates a magic link token for user authentication.
 func (s *Service) GenerateMagicLink(email, deviceName string) (string, error) {
 	// Generate random token
 	token, err := generateRandomToken(32)
@@ -221,7 +221,7 @@ func (s *Service) GeneratePairingCode(userID string) (string, error) {
 	return code, nil
 }
 
-// ActivateDevice activates a device using a magic link token
+// ActivateDevice activates a device using a magic link token.
 func (s *Service) ActivateDevice(token, deviceName, browser string) (*models.ActivateResponse, error) {
 	tokenHash := hashToken(token)
 
@@ -404,14 +404,13 @@ func (s *Service) ValidateDeviceToken(tokenString string) (*Claims, error) {
 		}
 		return []byte(s.config.JWTSecret), nil
 	}, jwt.WithValidMethods([]string{"HS256"}))
-
 	if err != nil {
 		return nil, fmt.Errorf("invalid token: %w", err)
 	}
 
 	claims, ok := token.Claims.(*Claims)
 	if !ok || !token.Valid {
-		return nil, fmt.Errorf("invalid token claims")
+		return nil, errors.New("invalid token claims")
 	}
 
 	// Check if this specific token was revoked (e.g. rotated).
@@ -419,7 +418,7 @@ func (s *Service) ValidateDeviceToken(tokenString string) (*Claims, error) {
 	if revoked, err := s.isTokenRevoked(tokenHash); err != nil {
 		return nil, fmt.Errorf("failed to check token status: %w", err)
 	} else if revoked {
-		return nil, fmt.Errorf("token has been revoked")
+		return nil, errors.New("token has been revoked")
 	}
 
 	// Check if the device itself is revoked or deleted.  The claims must
@@ -442,13 +441,13 @@ func (s *Service) checkDeviceActive(deviceID, userID string) error {
 		deviceID, userID,
 	).Scan(&revokedAt)
 	if err == sql.ErrNoRows {
-		return fmt.Errorf("device no longer exists")
+		return errors.New("device no longer exists")
 	}
 	if err != nil {
 		return fmt.Errorf("failed to check device status: %w", err)
 	}
 	if revokedAt.Valid {
-		return fmt.Errorf("device has been revoked")
+		return errors.New("device has been revoked")
 	}
 	return nil
 }
@@ -486,7 +485,7 @@ func (s *Service) RevokeDevice(deviceID, userID string) error {
 	return tx.Commit()
 }
 
-// UpdateDeviceLastSeen updates the last seen timestamp for a device
+// UpdateDeviceLastSeen updates the last seen timestamp for a device.
 func (s *Service) UpdateDeviceLastSeen(deviceID string) error {
 	if deviceID == "" {
 		return nil
@@ -499,7 +498,7 @@ func (s *Service) UpdateDeviceLastSeen(deviceID string) error {
 	}
 	query := `UPDATE devices SET last_seen_at = ? WHERE id = ?`
 	var err error
-	for attempt := 0; attempt < 2; attempt++ {
+	for attempt := range 2 {
 		_, err = s.db.Exec(query, now, deviceID)
 		if err == nil {
 			s.lastSeenAt.Store(deviceID, now)
@@ -560,7 +559,7 @@ func (s *Service) createOrGetUser(email string) (*models.User, error) {
 		return &user, nil
 	}
 
-	if err != sql.ErrNoRows {
+	if !errors.Is(err, sql.ErrNoRows) {
 		return nil, err
 	}
 
@@ -610,7 +609,6 @@ func (s *Service) getMagicToken(tokenHash string) (*models.AuthToken, error) {
 	err := s.db.QueryRow(query, tokenHash, time.Now()).Scan(
 		&token.ID, &token.UserID, &token.Type, &token.TokenHash, &token.ExpiresAt, &token.CreatedAt, &token.Revoked,
 	)
-
 	if err != nil {
 		return nil, err
 	}
@@ -627,7 +625,6 @@ func (s *Service) getPairingToken(tokenHash string) (*models.AuthToken, error) {
 	err := s.db.QueryRow(query, tokenHash, time.Now()).Scan(
 		&token.ID, &token.UserID, &token.Type, &token.TokenHash, &token.ExpiresAt, &token.CreatedAt, &token.Revoked,
 	)
-
 	if err != nil {
 		return nil, err
 	}
