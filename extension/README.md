@@ -6,86 +6,74 @@ Go server. Manifest V3 for both browsers.
 > **For full setup (server + extension) see the [top-level README](../README.md).**
 > This file covers extension-specific details only.
 
-## Loading for development (no build step required)
+## Development
 
-The source tree in this folder is already a loadable unpacked extension. No
-`bun install`, no webpack, no `dist/`.
-
-### Firefox
-
-The default `manifest.json` is already the Firefox manifest, so load directly:
-
-1. `about:debugging` → **This Firefox** → **Load Temporary Add-on...**
-2. Select `extension/manifest.json`
-
-### Chrome / Edge / Brave
-
-Chrome requires the service-worker manifest, so swap it first:
-
-```powershell
-# From repo root, PowerShell
-Copy-Item extension\manifest.chrome.json extension\manifest.json -Force
-```
-
-or
+Extension.js builds the extension, so this source folder is not loadable by
+itself.
 
 ```bash
-# From repo root, bash
-cp extension/manifest.chrome.json extension/manifest.json
+bun install --frozen-lockfile
+bun run dev            # Chrome
+bun run dev:firefox    # Firefox
 ```
 
-Then load unpacked from `chrome://extensions`.
+Each opens a browser with a separate profile, loads the extension, and reloads
+it on save. Add `--no-browser` to only compile, then load the output yourself.
 
-Restore the Firefox manifest with `git checkout -- extension/manifest.json`.
+### Loading a build unpacked
+
+```bash
+bun run build          # or build:chrome / build:firefox
+```
+
+- **Chrome / Edge / Brave:** `chrome://extensions` → **Developer mode** →
+  **Load unpacked** → select `extension/dist/chrome`
+- **Firefox:** `about:debugging` → **This Firefox** → **Load Temporary
+  Add-on...** → select `extension/dist/firefox/manifest.json`
+
+`dev` writes to the same folders, so rebuild before packaging.
 
 ## Source layout
 
 ```
 extension/
-├── manifest.json             Firefox manifest (background scripts, no offscreen)
-├── manifest.chrome.json      Chrome manifest (service worker, offscreen)
-├── manifest.firefox.json     Firefox manifest (same as manifest.json)
-├── shared/                   Shared modules loaded by both pages and SW
+├── manifest.json             Both browsers; `chromium:` / `firefox:` keys differ
+├── shared/                   Shared scripts loaded by pages and the background
 │   ├── api-client.js         HTTP client (magic-link, pairing, invite, revoke, ...)
 │   └── storage.js            chrome.storage wrapper
 ├── src/
-│   ├── background/           Service worker + sync orchestration
-│   │   ├── background.js     Entry point (uses importScripts)
+│   ├── background/           Service worker / event page + sync orchestration
+│   │   ├── background.js     Entry point, loaded last
 │   │   ├── sync-manager.js   Snapshot/event upload + 409 retry logic
 │   │   └── tab-manager.js    Chrome tabs API glue
 │   ├── popup/                Toolbar popup UI
 │   ├── options/              Settings page (setup, devices, history)
 │   └── offscreen/            Chrome offscreen doc for persistent WebSocket
-├── package.json              Release-only (webpack for minification)
-├── webpack.config.js         Release-only packaging config
-└── README.md                 This file
+└── package.json              Scripts; turns Extension.js telemetry off
 ```
 
-## How the scripts load (no bundler involved)
+## How the scripts load
 
-- **Service worker** (`src/background/background.js`) pulls in shared modules
-  with `importScripts('../../shared/api-client.js', ...)` — a standard Web
-  Worker API.
-- **Popup & options pages** use ordinary `<script src="../../shared/...">`
-  tags. No modules, no bundler.
+The source uses no ES modules. Scripts share globals and load in order:
 
-This means you can edit any `.js` file and hit **Reload** on the extension
-card to see the change. No watch process, no build step.
+- **Background:** the `background.scripts` list in `manifest.json`. The build
+  bundles it into a service worker on Chrome and an event page on Firefox.
+- **Popup, options and offscreen pages:** ordinary `<script src>` tags, bundled
+  into one script per page.
+
+The build moves the popup to `action/` and the options page to `options/`.
 
 ## Producing a release build
 
-Only needed for Chrome Web Store / Firefox AMO submissions.
+For Chrome Web Store / Firefox AMO submissions:
 
 ```bash
-bun install                # one-time, installs webpack + copy plugin
-bun run build:chrome       # minified Chrome zip contents → ./dist
-bun run build:firefox      # minified Firefox zip contents → ./dist
-bun run lint               # Mozilla's addons-linter, on the Firefox build
+bun run build          # minified output in dist/chrome and dist/firefox
+bun run lint           # Mozilla's addons-linter, on the Firefox build
 ```
 
-Webpack's job here is limited to: swap the manifest, copy static files, and
-minify each entry. There is no babel transpilation (all target browsers
-support ES2020+ natively) and no module bundling (source uses none).
+Zip the contents of each folder, or run `make extension-package` from the
+repository root.
 
 ## Requirements
 
