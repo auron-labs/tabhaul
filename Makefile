@@ -36,6 +36,7 @@ help:
 	@echo "  make test            - Run all tests"
 	@echo "  make test-server     - Run Go server tests"
 	@echo "  make test-integration - Run integration tests"
+	@echo "  make test-extension  - Run extension tests"
 	@echo "  make clean           - Clean build artifacts"
 	@echo "  make docker          - Build Docker image"
 	@echo "  make docker-run      - Run with Docker Compose"
@@ -65,17 +66,17 @@ extension:
 	@echo "Building browser extension (release / minified)..."
 	@echo "NOTE: For local development you do NOT need this step —"
 	@echo "      load the ./extension folder directly as an unpacked extension."
-	cd $(EXTENSION_DIR) && npm install && npm run build
+	cd $(EXTENSION_DIR) && bun install --frozen-lockfile && bun run build
 
 .PHONY: extension-chrome
 extension-chrome:
 	@echo "Building Chrome extension (release / minified)..."
-	cd $(EXTENSION_DIR) && npm install && npm run build:chrome
+	cd $(EXTENSION_DIR) && bun install --frozen-lockfile && bun run build:chrome
 
 .PHONY: extension-firefox
 extension-firefox:
 	@echo "Building Firefox extension (release / minified)..."
-	cd $(EXTENSION_DIR) && npm install && npm run build:firefox
+	cd $(EXTENSION_DIR) && bun install --frozen-lockfile && bun run build:firefox
 
 .PHONY: extension-package
 extension-package: extension-chrome extension-firefox
@@ -91,7 +92,7 @@ endif
 
 # Test targets
 .PHONY: test
-test: test-server test-integration
+test: test-server test-integration test-extension
 
 .PHONY: test-server
 test-server:
@@ -105,8 +106,8 @@ test-integration:
 
 .PHONY: test-extension
 test-extension:
-	@echo "Extension has no automated tests yet — load ./extension unpacked and test manually."
-	@echo "See the top-level README's 'Testing the Features' section for the manual test plan."
+	@echo "Running extension tests..."
+	cd $(EXTENSION_DIR) && bun install --frozen-lockfile && bun run test
 
 .PHONY: benchmark
 benchmark:
@@ -235,7 +236,7 @@ clean-all: clean
 # Utility targets
 .PHONY: deps
 deps: deps-server
-	@echo "Extension has no runtime dependencies; npm is only needed for release packaging."
+	@echo "Extension has no runtime dependencies; Bun is only needed for tests and release packaging."
 
 .PHONY: deps-server
 deps-server:
@@ -245,22 +246,28 @@ deps-server:
 .PHONY: deps-extension
 deps-extension:
 	@echo "Installing extension packaging dependencies (for release builds)..."
-	cd $(EXTENSION_DIR) && npm install
+	cd $(EXTENSION_DIR) && bun install --frozen-lockfile
 
 .PHONY: update-deps
-update-deps: update-deps-server
+update-deps: update-deps-server update-deps-extension
 
 .PHONY: update-deps-server
 update-deps-server:
 	@echo "Updating Go dependencies..."
-	cd $(SERVER_DIR) && go get -u ./... && go mod tidy
+	# Direct modules only: modernc.org/sqlite needs the exact modernc.org/libc it pins.
+	cd $(SERVER_DIR) && go get $$(go list -m -f '{{if not (or .Main .Indirect)}}{{.Path}}@latest{{end}}' all) && go mod tidy
+
+.PHONY: update-deps-extension
+update-deps-extension:
+	@echo "Updating extension dependencies..."
+	cd $(EXTENSION_DIR) && bun update --latest
 
 # Security targets
 .PHONY: security-check
 security-check:
 	@echo "Running security checks..."
 	cd $(SERVER_DIR) && gosec ./... || echo "gosec not installed, skipping"
-	cd $(EXTENSION_DIR) && npm audit || echo "skip — extension has no runtime npm deps"
+	cd $(EXTENSION_DIR) && bun audit || echo "extension dependencies are build-time only"
 
 .PHONY: generate-secrets
 generate-secrets:

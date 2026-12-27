@@ -9,7 +9,7 @@ Go server. Manifest V3 for both browsers.
 ## Loading for development (no build step required)
 
 The source tree in this folder is already a loadable unpacked extension. No
-`npm install`, no webpack, no `dist/`.
+`bun install`, no webpack, no `dist/`.
 
 ### Firefox
 
@@ -77,9 +77,10 @@ card to see the change. No watch process, no build step.
 Only needed for Chrome Web Store / Firefox AMO submissions.
 
 ```bash
-npm install                # one-time, installs webpack + copy plugin
-npm run build:chrome       # minified Chrome zip contents → ./dist
-npm run build:firefox      # minified Firefox zip contents → ./dist
+bun install                # one-time, installs webpack + copy plugin
+bun run build:chrome       # minified Chrome zip contents → ./dist
+bun run build:firefox      # minified Firefox zip contents → ./dist
+bun run lint               # Mozilla's addons-linter, on the Firefox build
 ```
 
 Webpack's job here is limited to: swap the manifest, copy static files, and
@@ -116,4 +117,4 @@ the setup screen within ~1s.
 - Device revocation with realtime disconnect: ✅
 - Conflict resolution (409 on stale snapshots, drop stale events): ✅
 - WebSocket (Chrome offscreen) and SSE (Firefox) fallbacks: ✅
-- Jest test coverage for the extension itself: ❌ not yet written
+- Jest tests (`bun run test`): logger and storage only
