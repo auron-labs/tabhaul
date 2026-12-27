@@ -729,7 +729,7 @@ class OptionsController {
       }
 
       this.showStatus('connected', response?.message || 'Magic link sent');
-      this.showActivationSection(response?.token || '');
+      this.showActivationSection();
     } catch (error) {
       this.hideLoading();
       this.showStatus('error', `Magic link failed: ${error.message}`);
@@ -2970,10 +2970,10 @@ class OptionsController {
     return restrictedSchemes.some(scheme => url.startsWith(scheme));
   }
 
-  showActivationSection(token = '') {
+  showActivationSection() {
     this.elements.activationSection.style.display = 'block';
     this.elements.connectedSection.style.display = 'none';
-    this.elements.activationToken.value = token;
+    this.elements.activationToken.value = '';
   }
 
   async showConnectedSection(deviceId, serverUrl) {

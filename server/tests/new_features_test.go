@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"keepsync-server/internal/api"
+	"keepsync-server/internal/auth"
 	"keepsync-server/internal/config"
 	"keepsync-server/internal/models"
 	"keepsync-server/internal/storage"
@@ -86,6 +87,29 @@ func TestEmailValidation(t *testing.T) {
 				t.Errorf("expected 400, got %d", resp.StatusCode)
 			}
 		})
+	}
+}
+
+// TestMagicLinkWithoutSMTP ensures a server that cannot send email never hands
+// the sign-in token to the caller instead.
+func TestMagicLinkWithoutSMTP(t *testing.T) {
+	server := setupTestServerWith(t, nil)
+	defer server.Close()
+	defer server.DB.Close()
+
+	resp, err := http.Post(server.URL+"/auth/magic-link",
+		"application/json", strings.NewReader(`{"email":"user@example.com"}`))
+	if err != nil {
+		t.Fatalf("request failed: %v", err)
+	}
+	defer resp.Body.Close()
+
+	var body map[string]string
+	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
+		t.Fatalf("decode response: %v", err)
+	}
+	if resp.StatusCode != http.StatusForbidden || len(body) != 1 || body["error"] == "" {
+		t.Errorf("expected 403 with only an error, got %d: %v", resp.StatusCode, body)
 	}
 }
 
@@ -270,27 +294,15 @@ func TestSecurityHeaders(t *testing.T) {
 	}
 }
 
-// mintDeviceToken runs the magic-link + activate handshake to obtain a
-// device JWT for the provided server. The server must be configured without
-// SMTP (the default in tests) so the token is returned directly.
+// mintDeviceToken activates a device with a magic-link token, taken from the
+// auth service in place of an email, and returns its device JWT.
 func mintDeviceToken(t *testing.T, server *TestServer) string {
 	t.Helper()
 
 	email := fmt.Sprintf("helper-%d@example.com", time.Now().UnixNano())
-	body, _ := json.Marshal(models.MagicLinkRequest{Email: email, DeviceName: "Helper"})
-	resp, err := http.Post(server.URL+"/auth/magic-link", "application/json", bytes.NewBuffer(body))
+	token, err := auth.NewService(server.DB, server.Config).GenerateMagicLink(email, "Helper")
 	if err != nil {
-		t.Fatalf("magic-link request failed: %v", err)
-	}
-	defer resp.Body.Close()
-
-	var mlResp map[string]interface{}
-	if err := json.NewDecoder(resp.Body).Decode(&mlResp); err != nil {
-		t.Fatalf("decode magic-link response: %v", err)
-	}
-	token, _ := mlResp["token"].(string)
-	if token == "" {
-		t.Fatal("expected token in magic-link response (SMTP should be disabled in tests)")
+		t.Fatalf("generate magic link: %v", err)
 	}
 
 	activate, _ := json.Marshal(models.ActivateRequest{Token: token})

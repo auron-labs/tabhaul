@@ -66,6 +66,12 @@ func (r *Router) createMagicLink(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
+	// Anyone can enter any address, so the token may only go to its mailbox.
+	if !r.config.IsSMTPEnabled() {
+		writeError(w, "Email sign-in is not set up on this server. Use an invite token or a pairing code instead.", http.StatusForbidden)
+		return
+	}
+
 	token, err := r.authService.GenerateMagicLink(email, request.DeviceName)
 	if err != nil {
 		log.Printf("Failed to generate magic link: %v", err)
@@ -79,25 +85,13 @@ func (r *Router) createMagicLink(w http.ResponseWriter, req *http.Request) {
 	// click through a web form that then calls the API.
 	link := r.buildMagicLinkURL(req, token)
 
-	if r.config.IsSMTPEnabled() {
-		if err := r.mailer.SendMagicLink(email, link, token); err != nil {
-			log.Printf("Failed to send magic link email to %s: %v", email, err)
-			writeError(w, "Failed to send magic link email", http.StatusBadGateway)
-			return
-		}
-		writeJSON(w, map[string]string{
-			"message": "Magic link sent to your email",
-		})
+	if err := r.mailer.SendMagicLink(email, link, token); err != nil {
+		log.Printf("Failed to send magic link email to %s: %v", email, err)
+		writeError(w, "Failed to send magic link email", http.StatusBadGateway)
 		return
 	}
-
-	// SMTP not configured — return the token so self-hosters without email can
-	// still bootstrap.  Never enable this behaviour in production deployments
-	// that rely on email-based authentication.
 	writeJSON(w, map[string]string{
-		"message": "Magic link generated (SMTP not configured)",
-		"token":   token,
-		"link":    link,
+		"message": "Magic link sent to your email",
 	})
 }
 

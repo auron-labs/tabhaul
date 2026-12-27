@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"keepsync-server/internal/api"
+	"keepsync-server/internal/auth"
 	"keepsync-server/internal/config"
 	"keepsync-server/internal/models"
 	"keepsync-server/internal/storage"
@@ -87,35 +88,11 @@ func TestCompleteUserFlow(t *testing.T) {
 		}
 	})
 
-	// Step 1: Request magic link
-	var magicToken string
-	t.Run("RequestMagicLink", func(t *testing.T) {
-		payload := models.MagicLinkRequest{
-			Email:      email,
-			DeviceName: deviceName,
-		}
-
-		body, _ := json.Marshal(payload)
-		resp, err := http.Post(server.URL+"/auth/magic-link", "application/json", bytes.NewBuffer(body))
-		if err != nil {
-			t.Fatalf("Magic link request failed: %v", err)
-		}
-		defer resp.Body.Close()
-
-		if resp.StatusCode != http.StatusOK {
-			t.Errorf("Expected status 200, got %d", resp.StatusCode)
-		}
-
-		var result map[string]interface{}
-		json.NewDecoder(resp.Body).Decode(&result)
-
-		// In test mode (no SMTP), the token should be returned directly
-		if token, exists := result["token"]; exists {
-			magicToken = token.(string)
-		} else {
-			t.Error("Expected magic token in response")
-		}
-	})
+	// Step 1: Create the token a magic-link email would carry
+	magicToken, err := auth.NewService(server.DB, server.Config).GenerateMagicLink(email, deviceName)
+	if err != nil {
+		t.Fatalf("Failed to generate magic link: %v", err)
+	}
 
 	// Step 2: Activate device
 	var deviceToken string
@@ -492,7 +469,7 @@ func TestMain(m *testing.M) {
 
 // BenchmarkCompleteFlow benchmarks the complete user flow
 func BenchmarkCompleteFlow(b *testing.B) {
-	server := setupTestServer(&testing.T{})
+	server := setupTestServerWith(&testing.T{}, func(cfg *config.Config) { cfg.DevMode = true })
 	defer server.Close()
 	defer server.DB.Close()
 
