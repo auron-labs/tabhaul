@@ -1,0 +1,13 @@
+# Limit the exemption to passwords used as test fixtures; other secret rules
+# continue to scan these files.
+filter = '''
+finding["rule_id"] == "generic-password"
+&& matchesAny(attributes["path"], [
+  `(?:^|/)tests/`,
+  `\.(?:test|spec)\.(?:js|jsx|ts|tsx|mjs|cjs|mts|cts)$`,
+  `(?:^|/)__tests__/`
+])
+'''
+
+[extend]
+useDefault = true

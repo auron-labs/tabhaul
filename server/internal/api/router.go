@@ -4,23 +4,24 @@ import (
 	"bufio"
 	"encoding/json"
 	"fmt"
-	"log"
-	"net"
-	"net/http"
-	"strings"
-	"sync"
-	"time"
-
-	"github.com/gorilla/mux"
-	"github.com/rs/cors"
-
 	"keepsync-server/internal/auth"
 	"keepsync-server/internal/config"
 	"keepsync-server/internal/mailer"
 	"keepsync-server/internal/storage"
+	"log"
+	"net"
+	"net/http"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/getsentry/sentry-go"
+	"github.com/gorilla/mux"
+	"github.com/rs/cors"
 )
 
-// Router represents the API router
+// Router represents the API router.
 type Router struct {
 	*mux.Router
 	db          *storage.DB
@@ -42,7 +43,7 @@ var (
 	requestDurationSum int64
 )
 
-// NewRouter creates a new API router
+// NewRouter creates a new API router.
 func NewRouter(db *storage.DB, cfg *config.Config) http.Handler {
 	r := &Router{
 		Router:         mux.NewRouter(),
@@ -164,7 +165,7 @@ func (r *Router) setupRoutes() {
 	realtime.HandleFunc("/sse", r.handleSSE).Methods("GET")
 }
 
-// Middleware for authentication
+// Middleware for authentication.
 func (r *Router) authMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		authHeader := req.Header.Get("Authorization")
@@ -220,13 +221,13 @@ func (r *Router) authMiddleware(next http.Handler) http.Handler {
 	})
 }
 
-// Health check endpoint
+// Health check endpoint.
 func (r *Router) healthCheck(w http.ResponseWriter, req *http.Request) {
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
 }
 
-// Basic metrics endpoint
+// Basic metrics endpoint.
 func (r *Router) metrics(w http.ResponseWriter, req *http.Request) {
 	w.WriteHeader(http.StatusOK)
 	metricsMu.Lock()
@@ -236,13 +237,13 @@ func (r *Router) metrics(w http.ResponseWriter, req *http.Request) {
 		avg = requestDurationSum / requestCount
 	}
 	w.Write([]byte("# TYPE keepsync_requests_total counter\n"))
-	w.Write([]byte(fmt.Sprintf("keepsync_requests_total %d\n", requestCount)))
+	fmt.Fprintf(w, "keepsync_requests_total %d\n", requestCount)
 	w.Write([]byte("# TYPE keepsync_request_errors_total counter\n"))
-	w.Write([]byte(fmt.Sprintf("keepsync_request_errors_total %d\n", errorCount)))
+	fmt.Fprintf(w, "keepsync_request_errors_total %d\n", errorCount)
 	w.Write([]byte("# TYPE keepsync_request_duration_ms_sum counter\n"))
-	w.Write([]byte(fmt.Sprintf("keepsync_request_duration_ms_sum %d\n", requestDurationSum)))
+	fmt.Fprintf(w, "keepsync_request_duration_ms_sum %d\n", requestDurationSum)
 	w.Write([]byte("# TYPE keepsync_request_duration_ms_avg gauge\n"))
-	w.Write([]byte(fmt.Sprintf("keepsync_request_duration_ms_avg %d\n", avg)))
+	fmt.Fprintf(w, "keepsync_request_duration_ms_avg %d\n", avg)
 }
 
 // requestLogger logs method/path/status for incoming requests.
@@ -259,6 +260,11 @@ func (r *Router) requestLogger(next http.Handler) http.Handler {
 			errorCount++
 		}
 		metricsMu.Unlock()
+		if rec.status >= 500 {
+			if hub := sentry.GetHubFromContext(req.Context()); hub != nil {
+				hub.CaptureMessage(fmt.Sprintf("%s %s returned %d", req.Method, req.URL.Path, rec.status))
+			}
+		}
 		log.Printf("%s %s %d %dms", req.Method, req.URL.Path, rec.status, duration)
 	})
 }
@@ -330,7 +336,7 @@ func (r *Router) rateLimitMiddleware(next http.Handler) http.Handler {
 	})
 }
 
-// Helper functions for JSON responses
+// Helper functions for JSON responses.
 func writeJSON(w http.ResponseWriter, data interface{}) {
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(data)
@@ -378,7 +384,7 @@ func writeTooManyRequests(w http.ResponseWriter, message string, retryAfter time
 	if seconds < 1 {
 		seconds = 1
 	}
-	w.Header().Set("Retry-After", fmt.Sprintf("%d", seconds))
+	w.Header().Set("Retry-After", strconv.Itoa(seconds))
 	writeError(w, message, http.StatusTooManyRequests)
 }
 

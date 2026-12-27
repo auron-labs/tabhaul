@@ -6,6 +6,10 @@ import (
 	"encoding/hex"
 	"flag"
 	"fmt"
+	"keepsync-server/internal/api"
+	"keepsync-server/internal/auth"
+	"keepsync-server/internal/config"
+	"keepsync-server/internal/storage"
 	"log"
 	"net/http"
 	"os"
@@ -14,20 +18,23 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/getsentry/sentry-go"
+	sentryhttp "github.com/getsentry/sentry-go/http"
 	"github.com/joho/godotenv"
-
-	"keepsync-server/internal/api"
-	"keepsync-server/internal/auth"
-	"keepsync-server/internal/config"
-	"keepsync-server/internal/storage"
 )
 
 func main() {
 	loadEnvFiles(".env", "../.env")
 
+	// The SDK reads SENTRY_DSN and related variables; without a DSN it sends nothing.
+	if err := sentry.Init(sentry.ClientOptions{BeforeSend: scrubEvent}); err != nil {
+		log.Printf("Failed to initialize Sentry: %v", err)
+	}
+	defer sentry.Flush(2 * time.Second)
+
 	cfg, err := config.Load()
 	if err != nil {
-		log.Fatalf("Failed to load configuration: %v", err)
+		fatalf("Failed to load configuration: %v", err)
 	}
 
 	// Dev-mode guardrail: auto-generate a random JWT secret so developers
@@ -51,7 +58,7 @@ func main() {
 	}
 
 	if err := cfg.Validate(); err != nil {
-		log.Fatalf("Invalid configuration: %v", err)
+		fatalf("Invalid configuration: %v", err)
 	}
 
 	// Dispatch subcommands. Anything other than `serve` (default) is a
@@ -81,12 +88,12 @@ func main() {
 
 	db, err := storage.NewDB(cfg.DatabaseURL)
 	if err != nil {
-		log.Fatalf("Failed to initialize database: %v", err)
+		fatalf("Failed to initialize database: %v", err)
 	}
 	defer db.Close()
 
 	if err := storage.Migrate(db); err != nil {
-		log.Fatalf("Failed to run migrations: %v", err)
+		fatalf("Failed to run migrations: %v", err)
 	}
 
 	authSvc := auth.NewService(db, cfg)
@@ -118,11 +125,11 @@ func main() {
 
 	// SSE/WebSocket: avoid a positive ReadTimeout — it can still bite long-lived
 	// GET /realtime/sse streams (~2min drops were seen with ReadTimeout=15s when
-	// ResponseWriter doesn’t support ResponseController). Use ReadHeaderTimeout
+	// ResponseWriter doesn't support ResponseController). Use ReadHeaderTimeout
 	// only to cap slow-client header attacks.
 	server := &http.Server{
 		Addr:              cfg.ServerAddress,
-		Handler:           router,
+		Handler:           sentryhttp.New(sentryhttp.Options{Repanic: true}).Handle(router),
 		ReadHeaderTimeout: 30 * time.Second,
 		ReadTimeout:       0,
 		WriteTimeout:      0,
@@ -133,7 +140,7 @@ func main() {
 
 	go func() {
 		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			log.Fatalf("Server failed to start: %v", err)
+			fatalf("Server failed to start: %v", err)
 		}
 	}()
 
@@ -152,10 +159,27 @@ func main() {
 
 	// Shutdown server
 	if err := server.Shutdown(ctx); err != nil {
-		log.Fatalf("Server forced to shutdown: %v", err)
+		fatalf("Server forced to shutdown: %v", err)
 	}
 
 	log.Println("Server exited")
+}
+
+// scrubEvent removes request data that carries device tokens or tab contents.
+func scrubEvent(event *sentry.Event, _ *sentry.EventHint) *sentry.Event {
+	if event.Request != nil {
+		event.Request.QueryString = ""
+		event.Request.Data = ""
+		event.Request.Cookies = ""
+		event.Request.Headers = nil
+	}
+	return event
+}
+
+func fatalf(format string, args ...any) {
+	sentry.CaptureMessage(fmt.Sprintf(format, args...))
+	sentry.Flush(2 * time.Second)
+	log.Fatalf(format, args...)
 }
 
 // runMigrate applies pending migrations. Accepts optional `up` or `status`

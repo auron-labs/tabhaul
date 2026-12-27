@@ -12,7 +12,8 @@ A **Manifest V3** browser extension and **Go server** for syncing tabs across
 devices. Privacy-focused, self-hosted, and email-optional — bootstrap with a
 CLI invite token, no SMTP required.
 
-Maintained fork of [lachlanallison/keepsync](https://github.com/lachlanallison/keepsync).
+Maintained fork of [lachlanallison/keepsync](https://github.com/lachlanallison/keepsync),
+originally created by [Lachlan Allison](https://github.com/lachlanallison).
 
 ---
 
@@ -158,6 +159,8 @@ bun install --frozen-lockfile
 bun run build          # dist/chrome and dist/firefox
 ```
 
+To report extension errors, set `EXTENSION_PUBLIC_SENTRY_DSN` when building.
+
 **Firefox:** Open `about:debugging#/runtime/this-firefox` → **Load Temporary
 Add-on...** → select `extension/dist/firefox/manifest.json`.
 
@@ -221,6 +224,7 @@ All settings are environment variables (see `.env.example` for the full list):
 | `TOKEN_TTL` | `720h` | Device JWT lifetime |
 | `MAX_BODY_BYTES` | `2097152` | Max request body (2 MiB default) |
 | `RATE_LIMIT_PER_MINUTE` | `120` | Per-device cap on authed endpoints |
+| `SENTRY_DSN` | — | Send server errors to a Sentry-compatible endpoint |
 | `SMTP_HOST`/`PORT`/`USERNAME`/`PASSWORD`/`FROM` | — | Only needed if you want real magic-link emails |
 
 ---
@@ -231,8 +235,14 @@ All settings are environment variables (see `.env.example` for the full list):
 
 ```bash
 cp .env.example .env         # set real JWT_SECRET, DOMAIN, SMTP (optional)
-docker-compose up -d         # server + Caddy reverse proxy with HTTPS
+docker compose up -d         # server + Caddy reverse proxy with HTTPS
 ```
+
+Releases publish the server image to
+`ghcr.io/aaronflorey/keepsync-server`, and Compose uses `latest`. Set
+`KEEPSYNC_VERSION` to pin a release, or add `--build` to build from your checkout.
+Packaged Chrome and Firefox extensions are attached to each
+[release](https://github.com/aaronflorey/keepsync/releases).
 
 ---
 
@@ -243,8 +253,9 @@ Tool versions and tasks live in [`mise.toml`](mise.toml). With
 
 ```bash
 mise install       # Go, Bun, and the linters
-mise run deps      # server and extension dependencies
-mise run hooks     # Git hooks (Conventional Commits, formatting, secret scan)
+mise run setup     # dependencies and Git hooks
+mise run build     # server and both extensions
+mise run install   # server binary into ~/.local/bin
 mise run dev       # server in dev mode; stop it with: mise run dev:stop
 mise run test      # server and extension tests
 mise run check     # everything CI lints; mise run fix applies the fixes
@@ -282,5 +293,9 @@ to that browser only. The source has no TypeScript or ES modules.
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
+KeepSync was created by [Lachlan Allison](https://github.com/lachlanallison) as
+[lachlanallison/keepsync](https://github.com/lachlanallison/keepsync). This fork
+keeps the original copyright notice and licence.
 
 **Questions?** Open an issue.

@@ -1,32 +1,38 @@
 {
   "name": "keepsync-extension",
   "version": "1.0.0",
-  "description": "Cross-browser tab sync extension",
   "private": true,
-  "packageManager": "bun@1.5.0",
-  "scripts": {
-    "dev": "extension dev --browser=chrome",
-    "dev:firefox": "extension dev --browser=firefox",
-    "build": "extension build --browser=chrome,firefox",
-    "build:chrome": "extension build --browser=chrome",
-    "build:firefox": "extension build --browser=firefox",
-    "lint": "addons-linter dist/firefox",
-    "test": "jest"
-  },
-  "devDependencies": {
-    "addons-linter": "^10.18.0",
-    "extension": "^4.6.0",
-    "jest": "^30.5.2",
-    "jest-environment-jsdom": "^30.5.2"
-  },
+  "description": "Cross-browser tab sync extension",
   "keywords": [
     "browser-extension",
     "tab-sync",
     "chrome",
     "firefox"
   ],
-  "author": "KeepSync",
   "license": "MIT",
+  "author": "KeepSync",
+  "scripts": {
+    "build": "extension build --browser=chrome,firefox",
+    "build:chrome": "extension build --browser=chrome",
+    "build:firefox": "extension build --browser=firefox",
+    "dev": "extension dev --browser=chrome",
+    "dev:firefox": "extension dev --browser=firefox",
+    "lint": "addons-linter dist/firefox",
+    "test": "jest"
+  },
+  "devDependencies": {
+    "@sentry/browser": "^11.29.0",
+    "addons-linter": "^10.18.0",
+    "extension": "^4.6.0",
+    "jest": "^30.5.2",
+    "jest-environment-jsdom": "^30.5.2",
+    "oxfmt": "^0.84.0",
+    "oxlint": "^1.99.0",
+    "stylelint": "^18.3.0",
+    "stylelint-config-standard": "^41.1.0",
+    "ultracite": "^8.4.2"
+  },
+  "packageManager": "bun@1.5.0",
   "extension": {
     "telemetry": false
   }

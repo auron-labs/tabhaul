@@ -3,12 +3,34 @@ actionlint = "1.7.12"
 betterleaks = "2.0.3"
 bun = "1.5.0"
 go = "1.27.5"
+golangci-lint = "2.16.0"
+hadolint = "2.17.0"
 hk = "2.19.0"
+ls-lint = "2.3.2"
+node = "26.15.1"
+"npm:dclint" = "3.1.0"
+"npm:sort-package-json" = "4.2.1"
 pitchfork = "2.29.0"
 pkl = "0.33.2"
 shellcheck = "0.12.0"
 tombi = "1.12.6"
 zizmor = "1.33.1"
+
+[env]
+BETTERLEAKS_CONFIG = "{{ config_root }}/.betterleaks.toml"
+
+[tasks.setup]
+description = "Install dependencies and Git hooks"
+depends = ["deps", "hooks"]
+
+[tasks.build]
+description = "Build the server and extensions"
+depends = ["build:server", "build:extension"]
+
+[tasks.install]
+description = "Build the server and install it to ~/.local/bin"
+dir = "server"
+run = 'go build -o "$HOME/.local/bin/keepsync-server" ./cmd'
 
 [tasks.deps]
 description = "Install server and extension dependencies from the lockfiles"
