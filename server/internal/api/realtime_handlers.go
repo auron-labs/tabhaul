@@ -15,11 +15,15 @@ import (
 // originAllowed returns true when `origin` matches one of the configured
 // AllowedOrigins entries. The wildcard "*" allows anything. Exact matches are
 // required otherwise; we don't attempt scheme-less or subdomain matching to
-// keep the policy explicit.
+// keep the policy explicit. Chrome extension origins are always allowed: their
+// ID varies between installs, and web pages cannot send one.
 func (r *Router) originAllowed(origin string) bool {
 	if origin == "" {
 		// Non-browser callers (curl, extension background with no Origin set)
 		// are permitted — they still have to present a valid bearer token.
+		return true
+	}
+	if strings.HasPrefix(origin, "chrome-extension://") {
 		return true
 	}
 	for _, allowed := range r.config.AllowedOrigins {
@@ -110,21 +114,22 @@ func unregisterWS(userID string, client *wsClient) {
 	}
 }
 
+// notifyUser broadcasts payload to every connection the user has open. It holds
+// each lock while sending so a disconnecting client cannot change the set or
+// close its channel mid-broadcast; the sends never block.
 func notifyUser(userID, payload string) {
 	sseMu.Lock()
-	clients := sseClients[userID]
-	sseMu.Unlock()
-	for ch := range clients {
+	for ch := range sseClients[userID] {
 		select {
 		case ch <- payload:
 		default:
 		}
 	}
+	sseMu.Unlock()
 
 	wsMu.Lock()
-	wsClientSet := wsClients[userID]
-	wsMu.Unlock()
-	for client := range wsClientSet {
+	defer wsMu.Unlock()
+	for client := range wsClients[userID] {
 		select {
 		case client.send <- payload:
 		default:
@@ -154,8 +159,11 @@ func (r *Router) handleWebSocket(w http.ResponseWriter, req *http.Request) {
 		send:     make(chan string, 20),
 	}
 	registerWS(userID, client)
-	defer unregisterWS(userID, client)
-	defer close(client.send)
+	defer func() {
+		// Unregister first so notifyUser cannot send on the closed channel.
+		unregisterWS(userID, client)
+		close(client.send)
+	}()
 
 	// Writer loop for outgoing notifications + periodic server pings so idle
 	// connections are proactively probed rather than silently going stale.
@@ -209,11 +217,11 @@ func (r *Router) handleWebSocket(w http.ResponseWriter, req *http.Request) {
 			break
 		}
 
-		if messageType == websocket.TextMessage {
-			body := strings.TrimSpace(string(message))
-			if body == "ping" {
-				conn.SetWriteDeadline(time.Now().Add(10 * time.Second))
-				_ = conn.WriteMessage(websocket.TextMessage, []byte("pong"))
+		if messageType == websocket.TextMessage && strings.TrimSpace(string(message)) == "ping" {
+			// Only the writer loop may write to the connection.
+			select {
+			case client.send <- "pong":
+			default:
 			}
 		}
 	}
@@ -234,6 +242,11 @@ func (r *Router) handleSSE(w http.ResponseWriter, req *http.Request) {
 
 	log.Printf("SSE connected: user=%s device=%s", userID, deviceID)
 
+	// Register before confirming so no change after "connected" is missed.
+	ch := make(chan string, 10)
+	registerSSE(userID, ch)
+	defer unregisterSSE(userID, ch)
+
 	// Send initial connection confirmation
 	if _, err := w.Write([]byte("data: {\"type\":\"connected\"}\n\n")); err != nil {
 		log.Printf("Failed to write SSE message: %v", err)
@@ -244,10 +257,6 @@ func (r *Router) handleSSE(w http.ResponseWriter, req *http.Request) {
 	if flusher, ok := w.(http.Flusher); ok {
 		flusher.Flush()
 	}
-
-	ch := make(chan string, 10)
-	registerSSE(userID, ch)
-	defer unregisterSSE(userID, ch)
 
 	// Keep connection alive with periodic pings (some proxies drop idle streams ~60–120s)
 	ticker := time.NewTicker(12 * time.Second)

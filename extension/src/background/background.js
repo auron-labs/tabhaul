@@ -434,14 +434,7 @@ class BackgroundService {
         }
 
         case 'REALTIME_NOTIFY': {
-          // Some realtime events (device_revoked targeted at us) demand a
-          // hard teardown before any further sync work happens. Route the
-          // payload through the dispatcher first, and only run a sync when
-          // the message is a routine change notification.
-          const handled = await this.handleRealtimePayload(message.payload);
-          if (!handled) {
-            await this.syncManager.performSync({ full: true });
-          }
+          await this.handleRealtimePayload(message.payload);
           sendResponse({ success: true });
           break;
         }
@@ -501,38 +494,30 @@ class BackgroundService {
     await this.updateIconBadge();
   }
 
-  // handleRealtimePayload parses a server push payload and handles
-  // special event types (device_revoked) that shouldn't just trigger a
-  // normal sync. Returns true when the message was fully handled so
-  // callers know to skip their default "performSync on any message"
-  // behaviour.
+  // handleRealtimePayload acts on a server push: another device's tab change
+  // triggers a pull, and a revocation of this device clears the pairing.
   async handleRealtimePayload(rawPayload) {
-    if (!rawPayload) return false;
     let evt = null;
     try {
-      evt = typeof rawPayload === 'string' ? JSON.parse(rawPayload) : rawPayload;
+      evt = JSON.parse(rawPayload);
     } catch (error) {
-      return false;
-    }
-    if (!evt || typeof evt !== 'object' || !evt.type) {
-      return false;
+      logger.warn('Ignoring malformed realtime message:', error);
+      return;
     }
 
-    if (evt.type !== 'device_revoked') {
-      return false;
-    }
-
-    // Only react if the revocation targets *this* device; other devices'
-    // revocations are irrelevant to our local credentials but are fine to
-    // surface in UI (the options page refreshes on its own).
     const deviceInfo = await this.storage.getDeviceInfo();
-    const localId = deviceInfo?.id;
-    if (!localId || evt.device_id !== localId) {
-      return true;
+    const isLocalDevice = !!deviceInfo?.id && evt?.device_id === deviceInfo.id;
+
+    // The server also notifies the device that made the change.
+    if (evt?.type === 'tab_change' && !isLocalDevice) {
+      await this.syncManager.pullRemoteChange();
     }
 
-    await this.clearPairingAfterServerRevoke('sse_push');
-    return true;
+    // Other devices' revocations are irrelevant to our local credentials; the
+    // options page refreshes on its own.
+    if (evt?.type === 'device_revoked' && isLocalDevice) {
+      await this.clearPairingAfterServerRevoke('realtime_push');
+    }
   }
 
   /**
@@ -717,16 +702,10 @@ class BackgroundService {
           void this.syncManager.performSync().catch((e) => logger.warn('SSE open sync:', e));
         };
 
-        source.onmessage = async (event) => {
+        source.onmessage = (event) => {
           if (!event?.data) return;
           if (event.data.includes('"ping"')) return;
-          const handled = await this.handleRealtimePayload(event.data);
-          if (handled) return;
-          try {
-            await this.syncManager.performSync();
-          } catch (error) {
-            logger.warn('Realtime sync failed:', error);
-          }
+          void this.handleRealtimePayload(event.data).catch((e) => logger.warn('Realtime sync failed:', e));
         };
 
         source.onerror = () => {

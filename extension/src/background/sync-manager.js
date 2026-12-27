@@ -23,6 +23,8 @@
     this._lastRemoteTabsAt = 0;
     /** When true, doSync must not skip snapshot/history/remote throttles. */
     this._forceFullSync = false;
+    /** Set when another device announces a change; cleared by the pull that fetches it. */
+    this._remoteTabsChanged = false;
   }
 
   async initialize() {
@@ -51,6 +53,16 @@
     this.syncTimeout = setTimeout(() => {
       void this.performSync().catch((e) => logger.error('queueSync:', e));
     }, this.debounceMs);
+  }
+
+  /**
+   * Fetch another device's change without re-uploading our own unchanged tabs.
+   * The server announces every upload, so that would push an echo back and race
+   * the sender's snapshot into a version conflict.
+   */
+  async pullRemoteChange() {
+    this._remoteTabsChanged = true;
+    return await this.performSync();
   }
 
   async performSync(options = {}) {
@@ -86,6 +98,11 @@
         lastHeartbeatAt: this.lastSyncTime.toISOString(),
         lastServerError: null
       });
+
+      // A change announced after this sync did its pull still needs fetching.
+      if (this._remoteTabsChanged) {
+        this.queueSync();
+      }
 
       logger.log('Sync completed successfully:', result);
       return result;
@@ -201,6 +218,7 @@
     // Throttle idle syncs: other devices rarely need sub‑30s refresh.
     const needRemote =
       this._forceFullSync ||
+      this._remoteTabsChanged ||
       nQueued > 0 ||
       eventsApplied > 0 ||
       snapshotDidUpload ||
@@ -208,9 +226,14 @@
       Date.now() - this._lastRemoteTabsAt > 30000;
     if (needRemote) {
       try {
-        const sincePull = await this.getSinceVersionForRemoteTabPull(
-          this.lastServerVersion || previousServerVersion
-        );
+        // Devices share one version counter, so our own upload can move
+        // lastServerVersion past an announced change. Fetch everything then.
+        const sincePull = this._remoteTabsChanged
+          ? 0
+          : await this.getSinceVersionForRemoteTabPull(
+              this.lastServerVersion || previousServerVersion
+            );
+        this._remoteTabsChanged = false;
         const remoteTabsResponse = await this.apiClient.getCurrentTabs(sincePull);
         this._lastRemoteTabsAt = Date.now();
         if (remoteTabsResponse && remoteTabsResponse.devices) {
