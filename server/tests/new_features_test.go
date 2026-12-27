@@ -90,26 +90,32 @@ func TestEmailValidation(t *testing.T) {
 }
 
 // TestPairingCodeFlow exercises the SMTP-free device registration path:
-// request a pairing code, redeem it for a device JWT, and use the JWT
-// against a protected endpoint.
+// request a pairing code from a paired device, redeem it for a device JWT, and
+// use the JWT to reach the same account.
 func TestPairingCodeFlow(t *testing.T) {
 	server := setupTestServerWith(t, nil)
 	defer server.Close()
 	defer server.DB.Close()
 
-	codeBody, _ := json.Marshal(map[string]string{"email": "pair@example.com"})
-	resp, err := http.Post(server.URL+"/auth/pairing",
-		"application/json", bytes.NewBuffer(codeBody))
+	pairedToken := mintDeviceToken(t, server)
+
+	anonResp, err := http.Post(server.URL+"/auth/pairing",
+		"application/json", strings.NewReader(`{"email":"pair@example.com"}`))
 	if err != nil {
-		t.Fatalf("pairing request failed: %v", err)
+		t.Fatalf("unauthenticated pairing request failed: %v", err)
 	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		t.Fatalf("expected 200, got %d", resp.StatusCode)
+	defer anonResp.Body.Close()
+	if anonResp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("expected 401 without a device token, got %d", anonResp.StatusCode)
+	}
+
+	status, raw := authedRequest(t, "POST", server.URL+"/auth/pairing", pairedToken, nil)
+	if status != http.StatusOK {
+		t.Fatalf("expected 200, got %d: %s", status, raw)
 	}
 
 	var codeResp map[string]string
-	if err := json.NewDecoder(resp.Body).Decode(&codeResp); err != nil {
+	if err := json.Unmarshal(raw, &codeResp); err != nil {
 		t.Fatalf("decode pairing response: %v", err)
 	}
 	pairingCode := codeResp["pairing_code"]
@@ -143,15 +149,12 @@ func TestPairingCodeFlow(t *testing.T) {
 		t.Fatal("expected device_token from pairing flow")
 	}
 
-	req, _ := http.NewRequest("GET", server.URL+"/devices", nil)
-	req.Header.Set("Authorization", "Bearer "+activate.DeviceToken)
-	listResp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		t.Fatalf("GET /devices failed: %v", err)
+	status, raw = authedRequest(t, "GET", server.URL+"/devices", activate.DeviceToken, nil)
+	if status != http.StatusOK {
+		t.Fatalf("expected 200, got %d: %s", status, raw)
 	}
-	defer listResp.Body.Close()
-	if listResp.StatusCode != http.StatusOK {
-		t.Fatalf("expected 200, got %d", listResp.StatusCode)
+	if !strings.Contains(string(raw), "Helper Browser") || !strings.Contains(string(raw), "Paired Device") {
+		t.Errorf("expected both devices on one account, got %s", raw)
 	}
 
 	badBody, _ := json.Marshal(models.PairingRequest{

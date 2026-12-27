@@ -195,24 +195,19 @@ func (s *Service) ActivateWithInvite(token, deviceName, browser string) (*models
 	}, nil
 }
 
-// GeneratePairingCode creates a short-lived pairing code for device registration.
-func (s *Service) GeneratePairingCode(email string) (string, error) {
+// GeneratePairingCode creates a short-lived code that registers another device
+// to the given user.
+func (s *Service) GeneratePairingCode(userID string) (string, error) {
 	// Generate numeric code
 	code, err := generateNumericCode(6)
 	if err != nil {
 		return "", fmt.Errorf("failed to generate pairing code: %w", err)
 	}
 
-	// Create or get user
-	user, err := s.createOrGetUser(email)
-	if err != nil {
-		return "", fmt.Errorf("failed to create/get user: %w", err)
-	}
-
 	tokenHash := hashToken(code)
 	authToken := &models.AuthToken{
 		ID:        uuid.New().String(),
-		UserID:    user.ID,
+		UserID:    userID,
 		Type:      "pairing",
 		TokenHash: tokenHash,
 		ExpiresAt: time.Now().Add(15 * time.Minute),

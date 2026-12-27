@@ -139,30 +139,10 @@ func (r *Router) activateDevice(w http.ResponseWriter, req *http.Request) {
 
 // createPairingCode handles POST /auth/pairing
 //
-// Generates a short-lived numeric code tied to a user (identified by email)
-// which a new device can redeem via POST /devices/register. This is the
-// SMTP-free fallback described in the PRD.
+// Generates a short-lived code that adds another device to the calling
+// device's account.
 func (r *Router) createPairingCode(w http.ResponseWriter, req *http.Request) {
-	var payload struct {
-		Email string `json:"email"`
-	}
-	if err := json.NewDecoder(req.Body).Decode(&payload); err != nil {
-		writeError(w, "Invalid JSON payload", http.StatusBadRequest)
-		return
-	}
-
-	if payload.Email == "" {
-		writeError(w, "Email is required", http.StatusBadRequest)
-		return
-	}
-
-	email, ok := validateEmail(payload.Email)
-	if !ok {
-		writeError(w, "Invalid email address", http.StatusBadRequest)
-		return
-	}
-
-	code, err := r.authService.GeneratePairingCode(email)
+	code, err := r.authService.GeneratePairingCode(getUserID(req.Context()))
 	if err != nil {
 		log.Printf("Failed to generate pairing code: %v", err)
 		writeError(w, "Failed to generate pairing code", http.StatusInternalServerError)

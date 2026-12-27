@@ -778,19 +778,18 @@ class OptionsController {
   }
 
   async createPairingCode() {
-    const serverUrl = this.elements.serverUrl.value.trim();
-    const email = this.elements.email.value.trim() || 'dev@local';
-
-    if (!this.validateServerUrl(serverUrl)) {
+    const config = await this.storage.getConfig();
+    if (!config.serverUrl || !config.deviceToken) {
+      this.showStatus('error', 'This browser is not paired yet. Generate the code on a paired browser.');
       return;
     }
 
     this.showLoading('Generating pairing code...');
-    this.apiClient.setServerUrl(serverUrl);
+    this.apiClient.setServerUrl(config.serverUrl);
+    this.apiClient.setDeviceToken(config.deviceToken);
 
     try {
-      await this.saveConfiguration({ serverUrl, email });
-      const response = await this.apiClient.requestPairingCode(email);
+      const response = await this.apiClient.requestPairingCode();
       this.hideLoading();
       this.elements.pairingCode.value = response?.pairing_code || '';
       this.showNotification('Pairing code generated');

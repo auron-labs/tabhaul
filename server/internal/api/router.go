@@ -87,7 +87,9 @@ func (r *Router) setupRoutes() {
 	auth := r.PathPrefix("/auth").Subrouter()
 	auth.HandleFunc("/magic-link", r.createMagicLink).Methods("POST")
 	auth.HandleFunc("/activate", r.activateDevice).Methods("POST")
-	auth.HandleFunc("/pairing", r.createPairingCode).Methods("POST")
+	// A pairing code grants access to an account, so only a device already
+	// paired with that account may request one.
+	auth.Handle("/pairing", r.authMiddleware(r.rateLimitMiddleware(http.HandlerFunc(r.createPairingCode)))).Methods("POST")
 	// Invite tokens are the SMTP-free bootstrap path.  Minted by the
 	// `keepsync-server invite` CLI and redeemed here.
 	auth.HandleFunc("/invite", r.activateInvite).Methods("POST")

@@ -35,11 +35,8 @@
     return response;
   }
 
-  async requestPairingCode(email) {
-    const response = await this.request('POST', '/auth/pairing', {
-      email
-    });
-    return response;
+  async requestPairingCode() {
+    return await this.authenticatedRequest('POST', '/auth/pairing');
   }
 
   async registerDeviceWithPairing(pairingCode, deviceName, browser) {
