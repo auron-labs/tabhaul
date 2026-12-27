@@ -1,14 +1,14 @@
 package config
 
 import (
-	"fmt"
+	"errors"
 	"os"
 	"strconv"
 	"strings"
 	"time"
 )
 
-// Config holds all configuration for the server
+// Config holds all configuration for the server.
 type Config struct {
 	ServerAddress  string
 	DatabaseURL    string
@@ -40,7 +40,7 @@ type Config struct {
 	BootstrapEmail string
 }
 
-// Load reads configuration from environment variables with sensible defaults
+// Load reads configuration from environment variables with sensible defaults.
 func Load() (*Config, error) {
 	config := &Config{
 		ServerAddress:      getEnv("SERVER_ADDRESS", ":8787"),
@@ -68,17 +68,17 @@ func Load() (*Config, error) {
 // called after Load() and before the server starts accepting traffic.
 func (c *Config) Validate() error {
 	if strings.TrimSpace(c.JWTSecret) == "" {
-		return fmt.Errorf("JWT_SECRET is required — set a strong secret (>= 32 characters) via environment variable")
+		return errors.New("JWT_SECRET is required — set a strong secret (>= 32 characters) via environment variable")
 	}
 
 	if len(c.JWTSecret) < 16 {
-		return fmt.Errorf("JWT_SECRET must be at least 16 characters for adequate entropy")
+		return errors.New("JWT_SECRET must be at least 16 characters for adequate entropy")
 	}
 
 	if !c.DevMode {
 		for _, origin := range c.AllowedOrigins {
 			if strings.TrimSpace(origin) == "*" {
-				return fmt.Errorf("ALLOWED_ORIGINS wildcard '*' is not permitted in production — specify exact origins")
+				return errors.New("ALLOWED_ORIGINS wildcard '*' is not permitted in production — specify exact origins")
 			}
 		}
 	}
@@ -86,7 +86,7 @@ func (c *Config) Validate() error {
 	return nil
 }
 
-// getEnv gets an environment variable with a default value
+// getEnv gets an environment variable with a default value.
 func getEnv(key, defaultValue string) string {
 	if value := os.Getenv(key); value != "" {
 		return value
@@ -94,7 +94,7 @@ func getEnv(key, defaultValue string) string {
 	return defaultValue
 }
 
-// getEnvInt gets an environment variable as int with a default value
+// getEnvInt gets an environment variable as int with a default value.
 func getEnvInt(key string, defaultValue int) int {
 	if value := os.Getenv(key); value != "" {
 		if parsed, err := strconv.Atoi(value); err == nil {
@@ -104,7 +104,7 @@ func getEnvInt(key string, defaultValue int) int {
 	return defaultValue
 }
 
-// getEnvInt64 gets an environment variable as int64 with a default value
+// getEnvInt64 gets an environment variable as int64 with a default value.
 func getEnvInt64(key string, defaultValue int64) int64 {
 	if value := os.Getenv(key); value != "" {
 		if parsed, err := strconv.ParseInt(value, 10, 64); err == nil {
@@ -114,7 +114,7 @@ func getEnvInt64(key string, defaultValue int64) int64 {
 	return defaultValue
 }
 
-// getEnvDuration gets an environment variable as duration with a default value
+// getEnvDuration gets an environment variable as duration with a default value.
 func getEnvDuration(key string, defaultValue time.Duration) time.Duration {
 	if value := os.Getenv(key); value != "" {
 		if parsed, err := time.ParseDuration(value); err == nil {
@@ -150,7 +150,7 @@ func getEnvSlice(key string, defaultValue []string) []string {
 	return result
 }
 
-// getEnvBool gets an environment variable as bool with a default value
+// getEnvBool gets an environment variable as bool with a default value.
 func getEnvBool(key string, defaultValue bool) bool {
 	if value := os.Getenv(key); value != "" {
 		if parsed, err := strconv.ParseBool(value); err == nil {
@@ -160,7 +160,7 @@ func getEnvBool(key string, defaultValue bool) bool {
 	return defaultValue
 }
 
-// IsSMTPEnabled returns true if SMTP configuration is available
+// IsSMTPEnabled returns true if SMTP configuration is available.
 func (c *Config) IsSMTPEnabled() bool {
 	return c.SMTPHost != "" && c.SMTPUsername != "" && c.SMTPPassword != ""
 }

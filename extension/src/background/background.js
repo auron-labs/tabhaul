@@ -4,13 +4,13 @@
 // event page script (Firefox).
 /* global APIClient, StorageManager, SyncManager, TabManager, BookmarkManager */
 
-logger.log('Background service worker loading...');
+logger.log("Background service worker loading...");
 
 class BackgroundService {
   constructor() {
-    this.ext = typeof browser !== 'undefined' ? browser : chrome;
+    this.ext = typeof browser === "undefined" ? chrome : browser;
     this.isInitialized = false;
-    this.serverUrl = 'http://localhost:8787';
+    this.serverUrl = "http://localhost:8787";
     this.deviceToken = null;
     this.storage = new StorageManager();
     this.apiClient = new APIClient();
@@ -31,13 +31,15 @@ class BackgroundService {
     this._realtimeNudgeMinGapMs = 4000;
     this._lastRealtimeNudgeStartedAt = 0;
     const svc = this;
-    if (typeof self !== 'undefined') {
-      self.keepSyncNotifyDeviceRevoked = () => svc.clearPairingAfterServerRevoke('http_401');
+
+    if (typeof self !== "undefined") {
+      self.keepSyncNotifyDeviceRevoked = () =>
+        svc.clearPairingAfterServerRevoke("http_401");
     }
   }
 
   async initialize() {
-    logger.log('Initializing background service...');
+    logger.log("Initializing background service...");
 
     try {
       // Register before any await: MV3 wake events (tabs.*) can fire while later awaits
@@ -57,13 +59,14 @@ class BackgroundService {
 
       try {
         await this.syncManager.runHeartbeat();
-      } catch (e) {
-        logger.warn('Initial heartbeat failed:', e);
+      } catch (error) {
+        logger.warn("Initial heartbeat failed:", error);
       }
+
       await this.updateIconBadge();
 
       this.isInitialized = true;
-      logger.log('Background service initialized successfully');
+      logger.log("Background service initialized successfully");
 
       // Do not block init on first sync — failures here used to leave isInitialized false
       // and caused initialize() to re-run, stacking duplicate listeners.
@@ -72,12 +75,12 @@ class BackgroundService {
           if (await this.syncManager.shouldResync()) {
             await this.syncManager.performSync({ full: true });
           }
-        } catch (e) {
-          logger.warn('Initial resync failed:', e);
+        } catch (error) {
+          logger.warn("Initial resync failed:", error);
         }
       })();
     } catch (error) {
-      logger.error('Failed to initialize background service:', error);
+      logger.error("Failed to initialize background service:", error);
     }
   }
 
@@ -109,14 +112,14 @@ class BackgroundService {
         return;
       }
 
-      if (!connected) {
-        await this.ext.action.setBadgeText({ text: '!' });
-        await this.ext.action.setBadgeBackgroundColor({ color: '#e74c3c' });
+      if (connected) {
+        await this.ext.action.setBadgeText({ text: "" });
       } else {
-        await this.ext.action.setBadgeText({ text: '' });
+        await this.ext.action.setBadgeText({ text: "!" });
+        await this.ext.action.setBadgeBackgroundColor({ color: "#e74c3c" });
       }
-    } catch (e) {
-      logger.warn('Failed to update icon badge:', e);
+    } catch (error) {
+      logger.warn("Failed to update icon badge:", error);
     }
   }
 
@@ -124,30 +127,45 @@ class BackgroundService {
     if (this._eventListenersBound) {
       return;
     }
+
     this._eventListenersBound = true;
-    this.ext.tabs.onCreated.addListener((tab) => this.handleTabEvent('created', tab));
+    this.ext.tabs.onCreated.addListener((tab) =>
+      this.handleTabEvent("created", tab)
+    );
     this.ext.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
-      if (changeInfo.status === 'complete' || changeInfo.url || changeInfo.title) {
+      if (
+        changeInfo.status === "complete" ||
+        changeInfo.url ||
+        changeInfo.title
+      ) {
         // Firefox often gives a partial `tab` (url/title) without `id`. `resolveTabForEvent`
         // would return early and we'd hash url+window for correlation — navigation then
         // looks like different "tabs" in history. The id from this callback is the source
-        // of truth (same for the tab’s whole lifetime in this session).
-        const merged = { ...(tab || {}), id: tabId };
-        void this.handleTabEvent('updated', merged, changeInfo);
+        // of truth (same for the tab's whole lifetime in this session).
+        const merged = { ...tab, id: tabId };
+        void this.handleTabEvent("updated", merged, changeInfo);
       }
     });
     this.ext.tabs.onRemoved.addListener((tabId, removeInfo) =>
-      this.handleTabEvent('removed', { id: tabId, ...removeInfo }));
+      this.handleTabEvent("removed", { id: tabId, ...removeInfo })
+    );
     this.ext.tabs.onActivated.addListener((activeInfo) =>
-      this.handleTabActivated(activeInfo));
+      this.handleTabActivated(activeInfo)
+    );
 
     // Window events
-    this.ext.windows.onCreated.addListener(() => this.handleWindowEvent('created'));
-    this.ext.windows.onRemoved.addListener(() => this.handleWindowEvent('removed'));
+    this.ext.windows.onCreated.addListener(() =>
+      this.handleWindowEvent("created")
+    );
+    this.ext.windows.onRemoved.addListener(() =>
+      this.handleWindowEvent("removed")
+    );
 
     // Extension lifecycle
     this.ext.runtime.onStartup.addListener(() => this.handleStartup());
-    this.ext.runtime.onInstalled.addListener((details) => this.handleInstalled(details));
+    this.ext.runtime.onInstalled.addListener((details) =>
+      this.handleInstalled(details)
+    );
 
     // Alarm events (for periodic sync)
     this.ext.alarms.onAlarm.addListener((alarm) => this.handleAlarm(alarm));
@@ -155,6 +173,7 @@ class BackgroundService {
     // Message handling (return true: async sendResponse)
     this.ext.runtime.onMessage.addListener((message, sender, sendResponse) => {
       this.handleMessage(message, sender, sendResponse);
+
       return true;
     });
   }
@@ -167,35 +186,38 @@ class BackgroundService {
    * worker is alive.
    */
   getPeriodicSyncAlarmMinutes(syncIntervalMs) {
-    const ms = typeof syncIntervalMs === 'number' ? syncIntervalMs : 300000;
-    const rounded = Math.round(ms / 60000);
+    const ms = typeof syncIntervalMs === "number" ? syncIntervalMs : 300_000;
+    const rounded = Math.round(ms / 60_000);
+
     return Math.max(1, Math.min(24 * 60, rounded < 1 ? 1 : rounded));
   }
 
   async updateSyncSchedule() {
     const config = await this.storage.getConfig();
-    await this.ext.alarms.clear('periodicSync');
+    await this.ext.alarms.clear("periodicSync");
 
     if (config.syncEnabled === false) {
       return;
     }
 
     const periodMinutes = this.getPeriodicSyncAlarmMinutes(config.syncInterval);
-    this.ext.alarms.create('periodicSync', {
+    this.ext.alarms.create("periodicSync", {
       delayInMinutes: periodMinutes,
-      periodInMinutes: periodMinutes
+      periodInMinutes: periodMinutes,
     });
   }
 
   async updateHeartbeatSchedule() {
-    await this.ext.alarms.clear('serverHeartbeat');
+    await this.ext.alarms.clear("serverHeartbeat");
     const config = await this.storage.getConfig();
+
     if (!config.serverUrl) {
       return;
     }
-    this.ext.alarms.create('serverHeartbeat', {
+
+    this.ext.alarms.create("serverHeartbeat", {
       delayInMinutes: 1,
-      periodInMinutes: 1
+      periodInMinutes: 1,
     });
   }
 
@@ -205,22 +227,31 @@ class BackgroundService {
     if (this.fastSyncIntervalId) {
       clearInterval(this.fastSyncIntervalId);
     }
+
     const intervalMs = await this.getFastSyncIntervalMs();
     this.fastSyncIntervalId = setInterval(() => {
       void (async () => {
         const config = await this.storage.getConfig();
-        if (config.syncEnabled !== false && config.serverUrl && config.deviceToken) {
+
+        if (
+          config.syncEnabled !== false &&
+          config.serverUrl &&
+          config.deviceToken
+        ) {
           await this.syncManager.performSync();
         }
-      })().catch((e) => logger.error('fastSync loop:', e));
+      })().catch((error) => logger.error("fastSync loop:", error));
     }, intervalMs);
   }
 
   async getFastSyncIntervalMs() {
     const config = await this.storage.getConfig();
-    const configured = typeof config.syncInterval === 'number' ? config.syncInterval : 5000;
+
+    const configured =
+      typeof config.syncInterval === "number" ? config.syncInterval : 5000;
+
     // Respect the chosen interval (1s – 1h). Previously capped at 5s, which
-    // made “every 5s” the max and broke 1–30 minute choices.
+    // made "every 5s" the max and broke 1–30 minute choices.
     return Math.max(1000, Math.min(60 * 60 * 1000, configured));
   }
 
@@ -232,10 +263,13 @@ class BackgroundService {
     if (this.isInitialized) {
       return;
     }
+
     if (this._initInFlight) {
       await this._initInFlight;
+
       return;
     }
+
     this._initInFlight = (async () => {
       try {
         await this.initialize();
@@ -253,17 +287,25 @@ class BackgroundService {
    * the tab so correlation ids stay stable.
    */
   async resolveTabForEvent(eventType, tab) {
-    if (eventType === 'removed' || !tab || tab.id == null) {
+    if (eventType === "removed" || !tab || tab.id == null) {
       return tab;
     }
-    const hasUrl = typeof tab.url === 'string' && tab.url.length > 0;
+
+    const hasUrl = typeof tab.url === "string" && tab.url.length > 0;
+
     if (hasUrl) {
       return tab;
     }
+
     try {
       return await this.ext.tabs.get(tab.id);
-    } catch (e) {
-      logger.warn('Could not read tab; URL may be unavailable yet:', tab.id, e);
+    } catch (error) {
+      logger.warn(
+        "Could not read tab; URL may be unavailable yet:",
+        tab.id,
+        error
+      );
+
       return tab;
     }
   }
@@ -271,25 +313,28 @@ class BackgroundService {
   async handleTabEvent(eventType, tab, changeInfo) {
     await this.initIfNeeded();
     const t = await this.resolveTabForEvent(eventType, tab);
-    if (eventType !== 'removed' && this.isRestrictedUrl(t && t.url)) {
+
+    if (eventType !== "removed" && this.isRestrictedUrl(t && t.url)) {
       return;
     }
 
-    logger.log('Tab event:', eventType, t && t.id, t && t.url);
+    logger.log("Tab event:", eventType, t && t.id, t && t.url);
 
     try {
       await this.tabManager.handleTabEvent(eventType, t, changeInfo);
       this.syncManager.queueSync();
+
       const nudgeOnUserNavigation =
-        eventType === 'created' ||
-        (eventType === 'updated' &&
+        eventType === "created" ||
+        (eventType === "updated" &&
           changeInfo &&
-          (changeInfo.url != null || changeInfo.status === 'complete'));
+          (changeInfo.url != null || changeInfo.status === "complete"));
+
       if (nudgeOnUserNavigation) {
         void this.nudgeRealtimeIfStale();
       }
     } catch (error) {
-      logger.error('Error handling tab event:', error);
+      logger.error("Error handling tab event:", error);
     }
   }
 
@@ -298,161 +343,185 @@ class BackgroundService {
 
     try {
       const tab = await this.ext.tabs.get(activeInfo.tabId);
+
       if (!this.isRestrictedUrl(tab.url)) {
         await this.tabManager.handleTabActivated(tab);
         this.syncManager.queueSync();
         void this.nudgeRealtimeIfStale();
       }
     } catch (error) {
-      logger.error('Error handling tab activation:', error);
+      logger.error("Error handling tab activation:", error);
     }
   }
 
   async handleWindowEvent(eventType) {
     await this.initIfNeeded();
-    logger.log('Window event:', eventType);
+    logger.log("Window event:", eventType);
     this.syncManager.queueSync();
   }
 
   async handleStartup() {
-    logger.log('Extension startup');
+    logger.log("Extension startup");
     await this.initIfNeeded();
   }
 
   async handleInstalled(details) {
-    logger.log('Extension installed:', details.reason);
+    logger.log("Extension installed:", details.reason);
 
-    if (details.reason === 'install') {
+    if (details.reason === "install") {
       // First installation - open options page
       await this.ext.runtime.openOptionsPage();
-    } else if (details.reason === 'update') {
+    } else if (details.reason === "update") {
       await this.initIfNeeded();
     }
   }
 
   async handleAlarm(alarm) {
     await this.initIfNeeded();
-    if (alarm.name === 'periodicSync') {
-      logger.log('Periodic sync triggered (alarm backup)');
+
+    if (alarm.name === "periodicSync") {
+      logger.log("Periodic sync triggered (alarm backup)");
       const config = await this.storage.getConfig();
+
       if (config.syncEnabled === false) {
         return;
       }
+
       this.dropStaleEventSourceIfNeeded();
       await this.syncManager.performSync();
       await this.startFastSyncLoop();
       this.startRealtimeListener();
+
       return;
     }
-    if (alarm.name === 'serverHeartbeat') {
+
+    if (alarm.name === "serverHeartbeat") {
       await this.syncManager.runHeartbeat();
+
       const sseWasOpen =
-        this.realtimeMode === 'sse' &&
+        this.realtimeMode === "sse" &&
         this.realtimeSource &&
         this.realtimeSource.readyState === EventSource.OPEN;
+
       this.dropStaleEventSourceIfNeeded();
       this.startRealtimeListener();
       const cfg = await this.storage.getConfig();
+
       if (cfg.syncEnabled !== false && cfg.deviceToken) {
         await this.syncManager.performSync({ full: !sseWasOpen });
       }
+
       await this.updateIconBadge();
     }
   }
 
   async handleMessage(message, sender, sendResponse) {
-    logger.log('Background message received:', message.type);
+    logger.log("Background message received:", message.type);
+
     try {
       await this.initIfNeeded();
-    } catch (e) {
-      logger.error('initIfNeeded in message failed:', e);
-      sendResponse({ success: false, error: (e && e.message) || 'Init failed' });
+    } catch (error) {
+      logger.error("initIfNeeded in message failed:", error);
+      sendResponse({
+        success: false,
+        error: (error && error.message) || "Init failed",
+      });
+
       return;
     }
+
     try {
       switch (message.type) {
-        case 'MANUAL_SYNC': {
+        case "MANUAL_SYNC": {
           const result = await this.syncManager.performSync({ full: true });
           sendResponse({ success: true, result });
           break;
         }
 
-        case 'GET_SYNC_STATUS': {
+        case "GET_SYNC_STATUS": {
           const status = await this.syncManager.getSyncStatus();
           this.startRealtimeListener();
           sendResponse({ success: true, status });
           break;
         }
 
-        case 'PING_HEARTBEAT': {
+        case "PING_HEARTBEAT": {
           await this.syncManager.runHeartbeat();
           const status = await this.syncManager.getSyncStatus();
           sendResponse({ success: true, status });
           break;
         }
 
-        case 'REFRESH_FROM_SERVER': {
+        case "REFRESH_FROM_SERVER": {
           const result = await this.syncManager.performSync({ full: true });
           sendResponse({ success: true, result });
           break;
         }
 
-        case 'BOOKMARK_SYNC_NOW': {
+        case "BOOKMARK_SYNC_NOW": {
           if (this.bookmarkManager) {
             await this.bookmarkManager.push();
             await this.bookmarkManager.runSync();
           }
+
           sendResponse({ success: true });
           break;
         }
 
-        case 'BOOKMARK_RESOLVE_CONFLICT': {
+        case "BOOKMARK_RESOLVE_CONFLICT": {
           if (!this.bookmarkManager || !message.choice) {
-            sendResponse({ success: false, error: 'not_available' });
+            sendResponse({ success: false, error: "not_available" });
             break;
           }
+
           const r = await this.bookmarkManager.resolveConflict(message.choice);
-          sendResponse({ success: r.ok, ok: r.ok, error: r.error, version: r.version });
+          sendResponse({
+            success: r.ok,
+            ok: r.ok,
+            error: r.error,
+            version: r.version,
+          });
           break;
         }
 
-        case 'UPDATE_CONFIG': {
+        case "UPDATE_CONFIG": {
           await this.updateConfiguration(message.config);
           sendResponse({ success: true });
           break;
         }
 
-        case 'LOCAL_DEVICE_REVOKED': {
-          await this.clearPairingAfterServerRevoke(message.reason || 'message');
+        case "LOCAL_DEVICE_REVOKED": {
+          await this.clearPairingAfterServerRevoke(message.reason || "message");
           sendResponse({ success: true });
           break;
         }
 
-        case 'GET_REMOTE_TABS': {
+        case "GET_REMOTE_TABS": {
           const remoteTabs = await this.apiClient.getCurrentTabs();
           sendResponse({ success: true, data: remoteTabs });
           break;
         }
 
-        case 'REALTIME_NOTIFY': {
+        case "REALTIME_NOTIFY": {
           await this.handleRealtimePayload(message.payload);
           sendResponse({ success: true });
           break;
         }
 
-        case 'START_WEBSOCKET':
-        case 'STOP_WEBSOCKET': {
+        case "START_WEBSOCKET":
+        case "STOP_WEBSOCKET": {
           // Handled by offscreen document; ignore if received here.
           sendResponse({ success: true });
           break;
         }
 
-        default:
-          logger.warn('Unknown message type:', message.type);
-          sendResponse({ success: false, error: 'Unknown message type' });
+        default: {
+          logger.warn("Unknown message type:", message.type);
+          sendResponse({ success: false, error: "Unknown message type" });
+        }
       }
     } catch (error) {
-      logger.error('Error handling message:', error);
+      logger.error("Error handling message:", error);
       sendResponse({ success: false, error: error.message });
     }
 
@@ -475,6 +544,7 @@ class BackgroundService {
 
     if (!this.isInitialized) {
       await this.initIfNeeded();
+
       return;
     }
 
@@ -482,6 +552,7 @@ class BackgroundService {
     await this.updateHeartbeatSchedule();
     await this.startFastSyncLoop();
     this.startRealtimeListener();
+
     if (this.bookmarkManager) {
       await this.bookmarkManager.setupAlarm();
     }
@@ -499,10 +570,12 @@ class BackgroundService {
   // triggers a pull, and a revocation of this device clears the pairing.
   async handleRealtimePayload(rawPayload) {
     let evt = null;
+
     try {
       evt = JSON.parse(rawPayload);
     } catch (error) {
-      logger.warn('Ignoring malformed realtime message:', error);
+      logger.warn("Ignoring malformed realtime message:", error);
+
       return;
     }
 
@@ -510,14 +583,14 @@ class BackgroundService {
     const isLocalDevice = !!deviceInfo?.id && evt?.device_id === deviceInfo.id;
 
     // The server also notifies the device that made the change.
-    if (evt?.type === 'tab_change' && !isLocalDevice) {
+    if (evt?.type === "tab_change" && !isLocalDevice) {
       await this.syncManager.pullRemoteChange();
     }
 
     // Other devices' revocations are irrelevant to our local credentials; the
     // options page refreshes on its own.
-    if (evt?.type === 'device_revoked' && isLocalDevice) {
-      await this.clearPairingAfterServerRevoke('realtime_push');
+    if (evt?.type === "device_revoked" && isLocalDevice) {
+      await this.clearPairingAfterServerRevoke("realtime_push");
     }
   }
 
@@ -526,19 +599,24 @@ class BackgroundService {
    * while we still hold a reference. Clear so startRealtimeListener can reopen.
    */
   dropStaleEventSourceIfNeeded() {
-    if (!this.realtimeSource || this.realtimeMode === 'ws') {
+    if (!this.realtimeSource || this.realtimeMode === "ws") {
       return;
     }
+
     const rs = this.realtimeSource.readyState;
+
     if (rs === EventSource.CLOSED) {
-      logger.warn('SSE EventSource closed; clearing for reconnect');
+      logger.warn("SSE EventSource closed; clearing for reconnect");
       this.stopRealtimeListener();
+
       return;
     }
+
     if (rs === EventSource.CONNECTING) {
       const age = Date.now() - (this._sseCreatedAt || 0);
-      if (age > 25000) {
-        logger.warn('SSE stuck CONNECTING; clearing for reconnect');
+
+      if (age > 25_000) {
+        logger.warn("SSE stuck CONNECTING; clearing for reconnect");
         this.stopRealtimeListener();
       }
     }
@@ -551,23 +629,30 @@ class BackgroundService {
     if (this._pairingClearedForRevoke) {
       return;
     }
+
     this._pairingClearedForRevoke = true;
-    logger.warn('Device access revoked on server; clearing local pairing', source || '');
+    logger.warn(
+      "Device access revoked on server; clearing local pairing",
+      source || ""
+    );
     this.stopRealtimeListener();
+
     try {
       const cfg = await this.storage.getConfig();
-      await this.storage.setConfig({ ...cfg, deviceToken: '' });
+      await this.storage.setConfig({ ...cfg, deviceToken: "" });
       await this.storage.setDeviceInfo({ id: null });
       this.apiClient.setDeviceToken(null);
       this.deviceToken = null;
       const prev = (await this.storage.getSyncState()) || {};
       await this.storage.setSyncState({
         ...prev,
-        lastServerError: 'This device was unpaired on the server. Open Settings to pair again.'
+        lastServerError:
+          "This device was unpaired on the server. Open Settings to pair again.",
       });
     } catch (error) {
-      logger.warn('Failed to clear credentials after revocation:', error);
+      logger.warn("Failed to clear credentials after revocation:", error);
     }
+
     await this.updateIconBadge();
   }
 
@@ -579,42 +664,59 @@ class BackgroundService {
     try {
       const now = Date.now();
       const config = await this.storage.getConfig();
-      if (config.enableRealtime === false || !config.serverUrl || !config.deviceToken) {
+
+      if (
+        config.enableRealtime === false ||
+        !config.serverUrl ||
+        !config.deviceToken
+      ) {
         return;
       }
-      if (this.realtimeMode === 'ws' && this.ext.offscreen?.createDocument) {
+
+      if (this.realtimeMode === "ws" && this.ext.offscreen?.createDocument) {
         let wsOpen = false;
+
         try {
-          const st = await this.ext.runtime.sendMessage({ type: 'WS_STATUS' });
+          const st = await this.ext.runtime.sendMessage({ type: "WS_STATUS" });
           wsOpen = !!(st && st.open);
-        } catch (e) {
+        } catch {
           wsOpen = false;
         }
+
         if (wsOpen) {
           return;
         }
-        logger.info('[KeepSync:realtime] nudge: WebSocket not open; forcing reconnect');
+
+        logger.info(
+          "[KeepSync:realtime] nudge: WebSocket not open; forcing reconnect"
+        );
         this.startRealtimeListener({ force: true });
+
         return;
       }
-      if (this.realtimeMode === 'ws') {
+
+      if (this.realtimeMode === "ws") {
         this.startRealtimeListener({ force: true });
+
         return;
       }
+
       if (
         this.realtimeSource &&
         this.realtimeSource.readyState === EventSource.OPEN
       ) {
         return;
       }
+
       // CONNECTING with a fresh EventSource — don't spam startRealtimeListener.
       if (
         this.realtimeSource &&
         this.realtimeSource.readyState === EventSource.CONNECTING &&
-        now - (this._sseCreatedAt || 0) < 20000
+        now - (this._sseCreatedAt || 0) < 20_000
       ) {
         return;
       }
+
       // Bursty onUpdated('complete'|'url'): coalesce reconnect attempts.
       if (
         now - this._lastRealtimeNudgeStartedAt < this._realtimeNudgeMinGapMs &&
@@ -623,26 +725,31 @@ class BackgroundService {
       ) {
         return;
       }
+
       this._lastRealtimeNudgeStartedAt = now;
       this.dropStaleEventSourceIfNeeded();
-      logger.info('[KeepSync:realtime] nudge: reconnecting SSE', {
+      logger.info("[KeepSync:realtime] nudge: reconnecting SSE", {
         hadSource: !!this.realtimeSource,
-        readyState: this.realtimeSource && this.realtimeSource.readyState
+        readyState: this.realtimeSource && this.realtimeSource.readyState,
       });
       this.startRealtimeListener({ force: true });
-    } catch (e) {
-      logger.warn('nudgeRealtimeIfStale:', e);
+    } catch (error) {
+      logger.warn("nudgeRealtimeIfStale:", error);
     }
   }
 
   startRealtimeListener(options) {
     const force = options && options.force === true;
+
     const useRealtime = async () => {
       const config = await this.storage.getConfig();
+
       if (config.enableRealtime === false) {
         this.stopRealtimeListener();
+
         return;
       }
+
       if (!config.serverUrl || !config.deviceToken) {
         return;
       }
@@ -650,22 +757,27 @@ class BackgroundService {
       this.dropStaleEventSourceIfNeeded();
 
       const useWebSocket = !!this.ext.offscreen?.createDocument;
-      const realtimeKey = `${config.serverUrl}|${config.deviceToken}|${useWebSocket ? 'ws' : 'sse'}`;
+      const realtimeKey = `${config.serverUrl}|${config.deviceToken}|${useWebSocket ? "ws" : "sse"}`;
+
       // Same URL/token/mode but EventSource may be CLOSED (network blip, server
       // idle timeout, MV3 worker recycling) while we still hold realtimeKey —
       // reconnect instead of believing the channel is healthy.
       if (!force && this.realtimeKey === realtimeKey) {
-        if (useWebSocket && this.realtimeMode === 'ws') {
+        if (useWebSocket && this.realtimeMode === "ws") {
           return;
         }
+
         if (!useWebSocket && this.realtimeSource) {
           const rs = this.realtimeSource.readyState;
+
           if (rs === EventSource.OPEN) {
             return;
           }
+
           if (rs === EventSource.CONNECTING) {
             const age = Date.now() - (this._sseCreatedAt || 0);
-            if (age < 20000) {
+
+            if (age < 20_000) {
               return;
             }
           }
@@ -677,45 +789,64 @@ class BackgroundService {
 
       if (useWebSocket) {
         await this.createOffscreenDocument();
+
         try {
           await this.ext.runtime.sendMessage({
-            type: 'START_WEBSOCKET',
+            type: "START_WEBSOCKET",
             serverUrl: config.serverUrl,
-            deviceToken: config.deviceToken
+            deviceToken: config.deviceToken,
           });
-          this.realtimeMode = 'ws';
+          this.realtimeMode = "ws";
+
           return;
         } catch (error) {
-          logger.warn('Failed to start WebSocket listener, falling back to SSE:', error);
+          logger.warn(
+            "Failed to start WebSocket listener, falling back to SSE:",
+            error
+          );
         }
       }
 
-      const sseUrl = `${config.serverUrl.replace(/\/$/, '')}/realtime/sse?token=${encodeURIComponent(config.deviceToken)}`;
+      const sseUrl = `${config.serverUrl.replace(/\/$/, "")}/realtime/sse?token=${encodeURIComponent(config.deviceToken)}`;
+
       try {
         const source = new EventSource(sseUrl);
         this._sseCreatedAt = Date.now();
         this.realtimeSource = source;
         this.realtimeRetryMs = 5000;
-        this.realtimeMode = 'sse';
+        this.realtimeMode = "sse";
 
         source.onopen = () => {
           this.realtimeRetryMs = 5000;
-          void this.syncManager.performSync().catch((e) => logger.warn('SSE open sync:', e));
+          void this.syncManager
+            .performSync()
+            .catch((error) => logger.warn("SSE open sync:", error));
         };
 
         source.onmessage = (event) => {
-          if (!event?.data) return;
-          if (event.data.includes('"ping"')) return;
-          void this.handleRealtimePayload(event.data).catch((e) => logger.warn('Realtime sync failed:', e));
+          if (!event?.data) {
+            return;
+          }
+
+          if (event.data.includes('"ping"')) {
+            return;
+          }
+
+          void this.handleRealtimePayload(event.data).catch((error) =>
+            logger.warn("Realtime sync failed:", error)
+          );
         };
 
         source.onerror = () => {
           this.stopRealtimeListener();
-          setTimeout(() => this.startRealtimeListener({ force: true }), this.realtimeRetryMs);
-          this.realtimeRetryMs = Math.min(this.realtimeRetryMs * 2, 60000);
+          setTimeout(
+            () => this.startRealtimeListener({ force: true }),
+            this.realtimeRetryMs
+          );
+          this.realtimeRetryMs = Math.min(this.realtimeRetryMs * 2, 60_000);
         };
       } catch (error) {
-        logger.warn('Failed to start realtime listener:', error);
+        logger.warn("Failed to start realtime listener:", error);
       }
     };
 
@@ -727,9 +858,11 @@ class BackgroundService {
       this.realtimeSource.close();
       this.realtimeSource = null;
     }
-    if (this.realtimeMode === 'ws') {
-      this.ext.runtime.sendMessage({ type: 'STOP_WEBSOCKET' }).catch(() => {});
+
+    if (this.realtimeMode === "ws") {
+      this.ext.runtime.sendMessage({ type: "STOP_WEBSOCKET" }).catch(() => {});
     }
+
     this.realtimeMode = null;
     this.realtimeKey = null;
     this._sseCreatedAt = 0;
@@ -745,14 +878,14 @@ class BackgroundService {
       // The build compiles this page and its scripts only when the URL is a
       // literal passed straight to createDocument.
       await this.ext.offscreen.createDocument({
-        url: 'src/offscreen/offscreen.html',
-        reasons: ['DOM_SCRAPING'], // Required reason
-        justification: 'Maintain WebSocket connection for real-time sync'
+        url: "src/offscreen/offscreen.html",
+        reasons: ["DOM_SCRAPING"], // Required reason
+        justification: "Maintain WebSocket connection for real-time sync",
       });
 
-      logger.log('Offscreen document created');
+      logger.log("Offscreen document created");
     } catch (error) {
-      logger.error('Failed to create offscreen document:', error);
+      logger.error("Failed to create offscreen document:", error);
     }
   }
 
@@ -763,26 +896,29 @@ class BackgroundService {
 
     try {
       const documents = await this.ext.offscreen.hasDocument();
+
       return documents;
-    } catch (error) {
+    } catch {
       return false;
     }
   }
 
   isRestrictedUrl(url) {
-    if (!url) return true;
+    if (!url) {
+      return true;
+    }
 
     const restrictedSchemes = [
-      'chrome://',
-      'chrome-extension://',
-      'moz-extension://',
-      'about:',
-      'file://',
-      'edge://',
-      'opera://'
+      "chrome://",
+      "chrome-extension://",
+      "moz-extension://",
+      "about:",
+      "file://",
+      "edge://",
+      "opera://",
     ];
 
-    return restrictedSchemes.some(scheme => url.startsWith(scheme));
+    return restrictedSchemes.some((scheme) => url.startsWith(scheme));
   }
 }
 
@@ -790,20 +926,23 @@ class BackgroundService {
 const backgroundService = new BackgroundService();
 
 // Service worker: activate and cold-start (MV3 may not re-fire activate after sleep)
-self.addEventListener('activate', (event) => {
-  logger.log('Service worker activated');
+self.addEventListener("activate", (event) => {
+  logger.log("Service worker activated");
   event.waitUntil(backgroundService.initIfNeeded());
 });
-backgroundService.initIfNeeded().catch((e) => logger.error('Background init:', e));
+
+backgroundService
+  .initIfNeeded()
+  .catch((error) => logger.error("Background init:", error));
 
 // Handle service worker installation
-self.addEventListener('install', () => {
-  logger.log('Service worker installed');
+self.addEventListener("install", () => {
+  logger.log("Service worker installed");
   // Skip waiting to activate immediately
   self.skipWaiting();
 });
 
 // Export for testing
-if (typeof module !== 'undefined') {
+if (typeof module !== "undefined") {
   module.exports = { BackgroundService };
 }

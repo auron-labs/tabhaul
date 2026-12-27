@@ -8,13 +8,12 @@
 package mailer
 
 import (
-	"fmt"
+	"errors"
+	"keepsync-server/internal/config"
 	"net"
 	"net/smtp"
 	"strconv"
 	"strings"
-
-	"keepsync-server/internal/config"
 )
 
 // Mailer sends authentication-related emails via SMTP.
@@ -47,7 +46,7 @@ func New(cfg *config.Config) *Mailer {
 // email client strips HTML links.
 func (m *Mailer) SendMagicLink(to, link, token string) error {
 	if m.host == "" {
-		return fmt.Errorf("smtp not configured")
+		return errors.New("smtp not configured")
 	}
 
 	subject := m.appName + ": your sign-in link"

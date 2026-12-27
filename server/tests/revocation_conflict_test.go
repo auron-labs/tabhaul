@@ -4,13 +4,12 @@ import (
 	"bytes"
 	"encoding/json"
 	"io"
-	"net/http"
-	"testing"
-	"time"
-
 	"keepsync-server/internal/auth"
 	"keepsync-server/internal/config"
 	"keepsync-server/internal/models"
+	"net/http"
+	"testing"
+	"time"
 )
 
 // activateDevMode registers a device against the test server using the
@@ -46,7 +45,7 @@ func authedRequest(t *testing.T, method, url, token string, body []byte) (int, [
 	if body != nil {
 		reader = bytes.NewReader(body)
 	}
-	req, err := http.NewRequest(method, url, reader)
+	req, err := http.NewRequestWithContext(t.Context(), method, url, reader)
 	if err != nil {
 		t.Fatalf("build request: %v", err)
 	}
@@ -152,7 +151,7 @@ func TestInviteTokenActivation(t *testing.T) {
 
 	payload := map[string]string{"token": token, "device_name": "invited-laptop"}
 	buf, _ := json.Marshal(payload)
-	req, _ := http.NewRequest("POST", server.URL+"/auth/invite", bytes.NewReader(buf))
+	req, _ := http.NewRequestWithContext(t.Context(), http.MethodPost, server.URL+"/auth/invite", bytes.NewReader(buf))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("X-Browser", "chrome")
 	resp, err := http.DefaultClient.Do(req)
@@ -173,7 +172,7 @@ func TestInviteTokenActivation(t *testing.T) {
 	}
 
 	// The same invite token must not be reusable.
-	req2, _ := http.NewRequest("POST", server.URL+"/auth/invite", bytes.NewReader(buf))
+	req2, _ := http.NewRequestWithContext(t.Context(), http.MethodPost, server.URL+"/auth/invite", bytes.NewReader(buf))
 	req2.Header.Set("Content-Type", "application/json")
 	resp2, err := http.DefaultClient.Do(req2)
 	if err != nil {

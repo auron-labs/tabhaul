@@ -5,22 +5,41 @@
   const DEBUG = false;
 
   function redact(arg) {
-    if (typeof arg !== 'string') return arg;
+    if (typeof arg !== "string") {
+      return arg;
+    }
+
     return arg
-      .replace(/token=[^&\s]+/gi, 'token=<redacted>')
-      .replace(/Bearer\s+\S+/gi, 'Bearer <redacted>');
+      .replaceAll(/token=[^&\s]+/gi, "token=<redacted>")
+      .replaceAll(/Bearer\s+\S+/gi, "Bearer <redacted>");
   }
 
   function sanitize(args) {
-    return Array.from(args).map(redact);
+    return [...args].map(redact);
   }
 
   const logger = {
-    log: DEBUG ? function () { console.log.apply(console, sanitize(arguments)); } : function () {},
-    info: DEBUG ? function () { console.info.apply(console, sanitize(arguments)); } : function () {},
-    warn: function () { console.warn.apply(console, sanitize(arguments)); },
-    error: function () { console.error.apply(console, sanitize(arguments)); }
+    log: DEBUG
+      ? function log() {
+          console.log.apply(console, sanitize(arguments));
+        }
+      : function log() {},
+    info: DEBUG
+      ? function info() {
+          console.info.apply(console, sanitize(arguments));
+        }
+      : function info() {},
+    warn() {
+      console.warn.apply(console, sanitize(arguments));
+    },
+    error() {
+      console.error.apply(console, sanitize(arguments));
+
+      if (globalScope.captureError) {
+        globalScope.captureError(sanitize(arguments));
+      }
+    },
   };
 
   globalScope.logger = logger;
-})(typeof self !== 'undefined' ? self : window);
+})(typeof self === "undefined" ? window : self);

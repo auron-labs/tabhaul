@@ -3,6 +3,7 @@ package tests_test
 import (
 	"bufio"
 	"encoding/json"
+	"keepsync-server/internal/config"
 	"net/http"
 	"net/url"
 	"strings"
@@ -11,8 +12,6 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
-
-	"keepsync-server/internal/config"
 )
 
 const realtimeTimeout = 3 * time.Second

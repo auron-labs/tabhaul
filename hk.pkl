@@ -11,15 +11,38 @@ local linters = new Mapping<String, Step> {
   ["byte_order_marker"] = Builtins.byte_order_marker
   ["check_added_large_files"] = Builtins.check_added_large_files
   ["check_case_conflict"] = Builtins.check_case_conflict
+  ["check_executables_have_shebangs"] = Builtins.check_executables_have_shebangs
   ["check_merge_conflict"] = Builtins.check_merge_conflict
   ["check_symlinks"] = Builtins.check_symlinks
+  ["dclint"] = Builtins.dclint
   ["detect_private_key"] = Builtins.detect_private_key
+  ["fix_smart_quotes"] = Builtins.fix_smart_quotes
   ["go_fmt"] = Builtins.go_fmt
-  ["go_vet"] = Builtins.go_vet
+  ["golangci_lint"] = (Builtins.golangci_lint) {
+    dir = "server"
+  }
+  ["golangci_lint_fmt"] = (Builtins.golangci_lint_fmt) {
+    dir = "server"
+  }
   ["gomod_tidy"] = Builtins.gomod_tidy
+  ["hadolint"] = Builtins.hadolint
+  ["ls_lint"] = Builtins.ls_lint
   ["mixed_line_ending"] = Builtins.mixed_line_ending
   ["newlines"] = Builtins.newlines
+  ["ox_lint"] = (Builtins.ox_lint) {
+    dir = "extension"
+    prefix = List("bun", "run", "--")
+  }
+  ["oxfmt"] = (Builtins.oxfmt) {
+    dir = "extension"
+    prefix = List("bun", "run", "--")
+  }
   ["pkl_format"] = Builtins.pkl_format
+  ["sort_package_json"] = Builtins.sort_package_json
+  ["stylelint"] = (Builtins.stylelint) {
+    dir = "extension"
+    prefix = List("bun", "run", "--")
+  }
   ["tombi_format"] = Builtins.tombi_format
   ["trailing_whitespace"] = Builtins.trailing_whitespace
   ["zizmor"] = Builtins.zizmor

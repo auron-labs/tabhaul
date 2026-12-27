@@ -2,12 +2,11 @@ package api
 
 import (
 	"encoding/json"
+	"keepsync-server/internal/models"
 	"log"
 	"net/http"
 	"net/mail"
 	"strings"
-
-	"keepsync-server/internal/models"
 )
 
 // validateEmail checks that a string parses as a valid RFC 5322 address.
@@ -24,7 +23,7 @@ func validateEmail(raw string) (string, bool) {
 	return strings.ToLower(addr.Address), true
 }
 
-// createMagicLink handles POST /auth/magic-link
+// createMagicLink handles POST /auth/magic-link.
 func (r *Router) createMagicLink(w http.ResponseWriter, req *http.Request) {
 	var request models.MagicLinkRequest
 	if err := json.NewDecoder(req.Body).Decode(&request); err != nil {
@@ -95,7 +94,7 @@ func (r *Router) createMagicLink(w http.ResponseWriter, req *http.Request) {
 	})
 }
 
-// activateDevice handles POST /auth/activate
+// activateDevice handles POST /auth/activate.
 func (r *Router) activateDevice(w http.ResponseWriter, req *http.Request) {
 	var request models.ActivateRequest
 	if err := json.NewDecoder(req.Body).Decode(&request); err != nil {

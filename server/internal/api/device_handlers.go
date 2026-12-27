@@ -3,18 +3,18 @@ package api
 import (
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"keepsync-server/internal/models"
 	"log"
 	"net/http"
 	"strconv"
 	"time"
 
-	"keepsync-server/internal/models"
-
 	"github.com/gorilla/mux"
 )
 
-// listDevices handles GET /devices
+// listDevices handles GET /devices.
 func (r *Router) listDevices(w http.ResponseWriter, req *http.Request) {
 	userID := getUserID(req.Context())
 
@@ -32,7 +32,7 @@ func (r *Router) listDevices(w http.ResponseWriter, req *http.Request) {
 	writeJSON(w, response)
 }
 
-// updateDevice handles PUT /devices/{id}
+// updateDevice handles PUT /devices/{id}.
 func (r *Router) updateDevice(w http.ResponseWriter, req *http.Request) {
 	userID := getUserID(req.Context())
 	deviceID := mux.Vars(req)["id"]
@@ -87,7 +87,7 @@ func (r *Router) revokeDevice(w http.ResponseWriter, req *http.Request) {
 	}
 
 	if err := r.authService.RevokeDevice(targetID, userID); err != nil {
-		if err == sql.ErrNoRows {
+		if errors.Is(err, sql.ErrNoRows) {
 			writeError(w, "Device not found", http.StatusNotFound)
 			return
 		}
@@ -110,7 +110,7 @@ func (r *Router) revokeDevice(w http.ResponseWriter, req *http.Request) {
 	})
 }
 
-// getHistory handles GET /history
+// getHistory handles GET /history.
 func (r *Router) getHistory(w http.ResponseWriter, req *http.Request) {
 	userID := getUserID(req.Context())
 
@@ -144,7 +144,7 @@ func (r *Router) getHistory(w http.ResponseWriter, req *http.Request) {
 	writeJSON(w, response)
 }
 
-// clearHistory handles POST /history/clear
+// clearHistory handles POST /history/clear.
 func (r *Router) clearHistory(w http.ResponseWriter, req *http.Request) {
 	userID := getUserID(req.Context())
 
@@ -177,7 +177,7 @@ func (r *Router) clearHistory(w http.ResponseWriter, req *http.Request) {
 	writeJSON(w, map[string]string{"message": "History cleared"})
 }
 
-// getQuota handles GET /quota
+// getQuota handles GET /quota.
 func (r *Router) getQuota(w http.ResponseWriter, req *http.Request) {
 	userID := getUserID(req.Context())
 
@@ -235,7 +235,7 @@ func (r *Router) attachQuotaHistoryBreakdown(userID string, q *models.QuotaStatu
 	return rows.Err()
 }
 
-// updateQuota handles POST /admin/quota
+// updateQuota handles POST /admin/quota.
 func (r *Router) updateQuota(w http.ResponseWriter, req *http.Request) {
 	userID := getUserID(req.Context())
 

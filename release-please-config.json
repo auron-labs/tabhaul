@@ -1,0 +1,15 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bootstrap-sha": "fcc9af7b9ac55aa85cf774312117f6c4449d4aea",
+  "include-v-in-tag": true,
+  "include-component-in-tag": false,
+  "packages": {
+    ".": {
+      "release-type": "simple",
+      "extra-files": [
+        { "type": "json", "path": "extension/manifest.json", "jsonpath": "$.version" },
+        { "type": "json", "path": "extension/package.json", "jsonpath": "$.version" }
+      ]
+    }
+  }
+}

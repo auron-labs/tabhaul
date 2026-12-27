@@ -22,13 +22,8 @@
     "history"
   ],
 
-  "chromium:host_permissions": [
-    "http://localhost/*"
-  ],
-  "chromium:optional_host_permissions": [
-    "https://*/*",
-    "http://*/*"
-  ],
+  "chromium:host_permissions": ["http://localhost/*"],
+  "chromium:optional_host_permissions": ["https://*/*", "http://*/*"],
   "firefox:host_permissions": [
     "http://localhost/*",
     "https://*/*",
@@ -38,6 +33,7 @@
   "background": {
     "scripts": [
       "shared/logger.js",
+      "shared/sentry.js",
       "shared/api-client.js",
       "shared/storage.js",
       "src/background/sync-manager.js",
@@ -70,7 +66,7 @@
   },
 
   "author": "KeepSync",
-  "homepage_url": "https://github.com/lachlanallison/keepsync",
+  "homepage_url": "https://github.com/aaronflorey/keepsync",
 
   "firefox:browser_specific_settings": {
     "gecko": {

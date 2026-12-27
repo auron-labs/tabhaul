@@ -1,12 +1,11 @@
 package api
 
 import (
+	"keepsync-server/internal/models"
 	"net/http"
 	"strconv"
 	"strings"
 	"time"
-
-	"keepsync-server/internal/models"
 )
 
 const visitSessionGap = 30 * time.Minute
