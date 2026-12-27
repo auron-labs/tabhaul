@@ -35,11 +35,8 @@
     return response;
   }
 
-  async requestPairingCode(email) {
-    const response = await this.request('POST', '/auth/pairing', {
-      email
-    });
-    return response;
+  async requestPairingCode() {
+    return await this.authenticatedRequest('POST', '/auth/pairing');
   }
 
   async registerDeviceWithPairing(pairingCode, deviceName, browser) {
@@ -228,7 +225,7 @@
     if (!this.serverUrl || !this.deviceToken) {
       throw new Error('Server URL and device token required');
     }
-    
+
     const wsUrl = this.serverUrl.replace(/^https?:/, 'wss:').replace(/^http:/, 'ws:');
     return `${wsUrl}/realtime/ws?token=${encodeURIComponent(this.deviceToken)}`;
   }
@@ -237,7 +234,7 @@
     if (!this.serverUrl || !this.deviceToken) {
       throw new Error('Server URL and device token required');
     }
-    
+
     return `${this.serverUrl}/realtime/sse?token=${encodeURIComponent(this.deviceToken)}`;
   }
 
@@ -294,7 +291,7 @@
 
     try {
       const response = await fetch(url, options);
-      
+
       if (!response.ok) {
         let errorMessage = `HTTP ${response.status}`;
         let errorBody = null;

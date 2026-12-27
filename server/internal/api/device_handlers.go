@@ -240,8 +240,8 @@ func (r *Router) updateQuota(w http.ResponseWriter, req *http.Request) {
 	userID := getUserID(req.Context())
 
 	var payload struct {
-		UserID    string `json:"user_id"`
-		LimitMB   int64  `json:"new_limit_mb"`
+		UserID  string `json:"user_id"`
+		LimitMB int64  `json:"new_limit_mb"`
 	}
 	if err := json.NewDecoder(req.Body).Decode(&payload); err != nil {
 		writeError(w, "Invalid JSON payload", http.StatusBadRequest)
@@ -309,7 +309,7 @@ func (r *Router) getDevicesForUser(userID string) ([]models.Device, error) {
 
 func (r *Router) getHistoryForUser(userID, deviceID, fromStr, toStr string, limit int, cursor string) ([]models.TabHistory, string, error) {
 	query := `
-		SELECT id, user_id, device_id, event_type, url, title, favicon_url, window_id, 
+		SELECT id, user_id, device_id, event_type, url, title, favicon_url, window_id,
 			   tab_correlation_id, occurred_at, size_bytes, COALESCE(update_triggers, '')
 		FROM tab_history
 		WHERE user_id = ?

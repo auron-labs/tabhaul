@@ -8,7 +8,7 @@
     this.storage = backgroundService.storage;
     this.apiClient = backgroundService.apiClient;
     this.tabManager = backgroundService.tabManager;
-    
+
     this.syncTimeout = null;
     this.isSyncing = false;
     this.lastSyncTime = null;
@@ -23,11 +23,13 @@
     this._lastRemoteTabsAt = 0;
     /** When true, doSync must not skip snapshot/history/remote throttles. */
     this._forceFullSync = false;
+    /** Set when another device announces a change; cleared by the pull that fetches it. */
+    this._remoteTabsChanged = false;
   }
 
   async initialize() {
     logger.log('Initializing sync manager...');
-    
+
     // Load last sync time
     const syncState = await this.storage.getSyncState();
     if (syncState) {
@@ -53,6 +55,16 @@
     }, this.debounceMs);
   }
 
+  /**
+   * Fetch another device's change without re-uploading our own unchanged tabs.
+   * The server announces every upload, so that would push an echo back and race
+   * the sender's snapshot into a version conflict.
+   */
+  async pullRemoteChange() {
+    this._remoteTabsChanged = true;
+    return await this.performSync();
+  }
+
   async performSync(options = {}) {
     if (this.isSyncing) {
       logger.log('Sync already in progress, skipping');
@@ -72,10 +84,10 @@
 
     try {
       const result = await this.doSync();
-      
+
       // Reset backoff on successful sync
       this.syncBackoffMs = 1000;
-      
+
       // Update last sync time; successful sync implies server is reachable
       this.lastSyncTime = new Date();
       await this.storage.setSyncState({
@@ -87,6 +99,11 @@
         lastServerError: null
       });
 
+      // A change announced after this sync did its pull still needs fetching.
+      if (this._remoteTabsChanged) {
+        this.queueSync();
+      }
+
       logger.log('Sync completed successfully:', result);
       return result;
 
@@ -95,7 +112,7 @@
 
       // Implement exponential backoff for failed syncs
       this.syncBackoffMs = Math.min(this.syncBackoffMs * 2, this.maxBackoffMs);
-      
+
       // Schedule retry
       setTimeout(() => {
         void this.performSync().catch((e) => logger.error('sync retry:', e));
@@ -201,6 +218,7 @@
     // Throttle idle syncs: other devices rarely need sub‑30s refresh.
     const needRemote =
       this._forceFullSync ||
+      this._remoteTabsChanged ||
       nQueued > 0 ||
       eventsApplied > 0 ||
       snapshotDidUpload ||
@@ -208,9 +226,14 @@
       Date.now() - this._lastRemoteTabsAt > 30000;
     if (needRemote) {
       try {
-        const sincePull = await this.getSinceVersionForRemoteTabPull(
-          this.lastServerVersion || previousServerVersion
-        );
+        // Devices share one version counter, so our own upload can move
+        // lastServerVersion past an announced change. Fetch everything then.
+        const sincePull = this._remoteTabsChanged
+          ? 0
+          : await this.getSinceVersionForRemoteTabPull(
+              this.lastServerVersion || previousServerVersion
+            );
+        this._remoteTabsChanged = false;
         const remoteTabsResponse = await this.apiClient.getCurrentTabs(sincePull);
         this._lastRemoteTabsAt = Date.now();
         if (remoteTabsResponse && remoteTabsResponse.devices) {
@@ -327,7 +350,7 @@
   // Manual sync triggered by user
   async forcSync() {
     logger.log('Manual sync requested');
-    
+
     // Clear any pending debounced sync
     if (this.syncTimeout) {
       clearTimeout(this.syncTimeout);

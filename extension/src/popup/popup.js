@@ -45,7 +45,7 @@ class PopupController {
     this.messageTimeout = null;
     this.toastTimeout = null;
     this.shouldPingHeartbeat = true;
-    
+
     this.elements = {
       statusIndicator: document.getElementById('statusIndicator'),
       statusText: document.getElementById('statusText'),
@@ -119,7 +119,7 @@ class PopupController {
     this.elements.manualSyncBtn.addEventListener('click', () => this.performManualSync());
     this.elements.refreshBtn.addEventListener('click', () => this.refreshRemoteTabs());
     this.elements.deviceSearch?.addEventListener('input', () => this.updateRemoteDevices());
-    
+
     this.elements.historyLink.addEventListener('click', (e) => {
       e.preventDefault();
       this.openHistory();

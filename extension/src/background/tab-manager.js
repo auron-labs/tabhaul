@@ -15,11 +15,11 @@
 
   async initialize() {
     logger.log('Initializing tab manager...');
-    
+
     // Load existing tab state from storage
     await this.loadTabState();
     await this.loadTabCache();
-    
+
     // Perform initial snapshot of current tabs
     await this.captureCurrentSnapshot();
   }
@@ -64,7 +64,7 @@
 
     // Store locally for offline support
     await this.storeTabEvent(tabEvent);
-    
+
     logger.log('Tab event queued:', tabEvent);
   }
 
@@ -137,7 +137,7 @@
 
       // Store snapshot locally
       await this.storage.setTabSnapshot(tabs);
-      
+
       logger.log(`Captured snapshot of ${tabs.length} tabs`);
       return tabs;
     } catch (error) {
@@ -295,13 +295,13 @@
   simpleHash(str) {
     let hash = 0;
     if (str.length === 0) return hash.toString();
-    
+
     for (let i = 0; i < str.length; i++) {
       const char = str.charCodeAt(i);
       hash = ((hash << 5) - hash) + char;
       hash = hash & hash; // Convert to 32bit integer
     }
-    
+
     return Math.abs(hash).toString(16);
   }
 
@@ -327,7 +327,7 @@
 
       for (const window of windows) {
         totalTabs += window.tabs.length;
-        restrictedTabs += window.tabs.filter(tab => 
+        restrictedTabs += window.tabs.filter(tab =>
           this.backgroundService.isRestrictedUrl(tab.url)
         ).length;
       }

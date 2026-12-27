@@ -1,9 +1,11 @@
 package api
 
 import (
+	"bufio"
 	"encoding/json"
 	"fmt"
 	"log"
+	"net"
 	"net/http"
 	"strings"
 	"sync"
@@ -26,24 +28,30 @@ type Router struct {
 	authService *auth.Service
 	mailer      *mailer.Mailer
 	rateLimiter *rateLimiter
+	// pairingLimiter caps guesses at the short pairing codes. It is shared by
+	// all callers: they have no device yet, and a proxy hides their address.
+	pairingLimiter *rateLimiter
 }
 
+const pairingAttemptsPerMinute = 10
+
 var (
-	metricsMu           sync.Mutex
-	requestCount        int64
-	errorCount          int64
-	requestDurationSum  int64
+	metricsMu          sync.Mutex
+	requestCount       int64
+	errorCount         int64
+	requestDurationSum int64
 )
 
 // NewRouter creates a new API router
 func NewRouter(db *storage.DB, cfg *config.Config) http.Handler {
 	r := &Router{
-		Router:      mux.NewRouter(),
-		db:          db,
-		config:      cfg,
-		authService: auth.NewService(db, cfg),
-		mailer:      mailer.New(cfg),
-		rateLimiter: newRateLimiter(cfg.RateLimitPerMinute, time.Minute),
+		Router:         mux.NewRouter(),
+		db:             db,
+		config:         cfg,
+		authService:    auth.NewService(db, cfg),
+		mailer:         mailer.New(cfg),
+		rateLimiter:    newRateLimiter(cfg.RateLimitPerMinute, time.Minute),
+		pairingLimiter: newRateLimiter(pairingAttemptsPerMinute, time.Minute),
 	}
 
 	r.setupRoutes()
@@ -85,7 +93,9 @@ func (r *Router) setupRoutes() {
 	auth := r.PathPrefix("/auth").Subrouter()
 	auth.HandleFunc("/magic-link", r.createMagicLink).Methods("POST")
 	auth.HandleFunc("/activate", r.activateDevice).Methods("POST")
-	auth.HandleFunc("/pairing", r.createPairingCode).Methods("POST")
+	// A pairing code grants access to an account, so only a device already
+	// paired with that account may request one.
+	auth.Handle("/pairing", r.authMiddleware(r.rateLimitMiddleware(http.HandlerFunc(r.createPairingCode)))).Methods("POST")
 	// Invite tokens are the SMTP-free bootstrap path.  Minted by the
 	// `keepsync-server invite` CLI and redeemed here.
 	auth.HandleFunc("/invite", r.activateInvite).Methods("POST")
@@ -263,6 +273,16 @@ func (s *statusRecorder) WriteHeader(code int) {
 	s.ResponseWriter.WriteHeader(code)
 }
 
+// Flush and Hijack expose the wrapped writer's support, which SSE streaming and
+// WebSocket upgrades look for with a type assertion.
+func (s *statusRecorder) Flush() {
+	_ = http.NewResponseController(s.ResponseWriter).Flush()
+}
+
+func (s *statusRecorder) Hijack() (net.Conn, *bufio.ReadWriter, error) {
+	return http.NewResponseController(s.ResponseWriter).Hijack()
+}
+
 // securityHeaders applies a conservative set of security headers to every
 // response. HSTS is only emitted when the request is served over TLS because
 // sending it over plain HTTP is ignored by browsers and confusing during
@@ -303,12 +323,7 @@ func (r *Router) rateLimitMiddleware(next http.Handler) http.Handler {
 		}
 		allowed, retryAfter := r.rateLimiter.allow(deviceID)
 		if !allowed {
-			seconds := int(retryAfter.Seconds())
-			if seconds < 1 {
-				seconds = 1
-			}
-			w.Header().Set("Retry-After", fmt.Sprintf("%d", seconds))
-			writeError(w, "Rate limit exceeded", http.StatusTooManyRequests)
+			writeTooManyRequests(w, "Rate limit exceeded", retryAfter)
 			return
 		}
 		next.ServeHTTP(w, req)
@@ -356,6 +371,15 @@ func writeDeviceAuthFailure(w http.ResponseWriter, err error) {
 
 func writeSimpleUnauthorized(w http.ResponseWriter, message string) {
 	writeJSONStatus(w, http.StatusUnauthorized, map[string]string{"error": message})
+}
+
+func writeTooManyRequests(w http.ResponseWriter, message string, retryAfter time.Duration) {
+	seconds := int(retryAfter.Seconds())
+	if seconds < 1 {
+		seconds = 1
+	}
+	w.Header().Set("Retry-After", fmt.Sprintf("%d", seconds))
+	writeError(w, message, http.StatusTooManyRequests)
 }
 
 func writeError(w http.ResponseWriter, message string, statusCode int) {

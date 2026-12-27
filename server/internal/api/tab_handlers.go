@@ -190,11 +190,11 @@ func (r *Router) uploadEvents(w http.ResponseWriter, req *http.Request) {
 	}
 	defer tx.Rollback()
 
-		appliedCount := 0
-		conflictsCreated := 0
-		serverVersion := int64(0)
-		deviceVersion := int64(0)
-		totalSizeBytes := int64(0)
+	appliedCount := 0
+	conflictsCreated := 0
+	serverVersion := int64(0)
+	deviceVersion := int64(0)
+	totalSizeBytes := int64(0)
 
 	for _, event := range request.Events {
 		// Skip restricted URLs
@@ -314,18 +314,18 @@ func (r *Router) uploadEvents(w http.ResponseWriter, req *http.Request) {
 		}
 
 		historyEntry := &models.TabHistory{
-			ID:                uuid.New().String(),
-			UserID:            userID,
-			DeviceID:          deviceID,
-			EventType:         event.EventType,
-			URL:               event.URL,
-			Title:             title,
-			FaviconURL:        event.FaviconURL,
-			WindowID:          event.WindowID,
-			TabCorrelationID:  event.TabCorrelationID,
-			OccurredAt:        event.OccurredAt,
-			SizeBytes:         sizeBytes,
-			UpdateTriggers:    event.UpdateTriggers,
+			ID:               uuid.New().String(),
+			UserID:           userID,
+			DeviceID:         deviceID,
+			EventType:        event.EventType,
+			URL:              event.URL,
+			Title:            title,
+			FaviconURL:       event.FaviconURL,
+			WindowID:         event.WindowID,
+			TabCorrelationID: event.TabCorrelationID,
+			OccurredAt:       event.OccurredAt,
+			SizeBytes:        sizeBytes,
+			UpdateTriggers:   event.UpdateTriggers,
 		}
 
 		if err := r.insertTabHistory(tx, historyEntry); err != nil {
@@ -377,12 +377,12 @@ func (r *Router) uploadEvents(w http.ResponseWriter, req *http.Request) {
 
 	notifyUser(userID, fmt.Sprintf("{\"type\":\"tab_change\",\"device_id\":\"%s\"}", deviceID))
 
-		response := &models.EventsResponse{
-			Acknowledged:     true,
-			AppliedCount:     appliedCount,
-			ConflictsCreated: conflictsCreated,
-			ServerVersion:    serverVersion,
-		}
+	response := &models.EventsResponse{
+		Acknowledged:     true,
+		AppliedCount:     appliedCount,
+		ConflictsCreated: conflictsCreated,
+		ServerVersion:    serverVersion,
+	}
 
 	writeJSON(w, response)
 }
@@ -503,7 +503,7 @@ func (r *Router) clearCurrentTabs(tx *sql.Tx, userID, deviceID string) error {
 }
 
 func (r *Router) insertCurrentTab(tx *sql.Tx, tab *models.TabCurrent) error {
-	query := `INSERT INTO tabs_current 
+	query := `INSERT INTO tabs_current
 		(id, user_id, device_id, tab_id_hash, url, title, favicon_url, window_id, pinned, discarded, last_active_at, updated_at, version)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 	_, err := tx.Exec(query, tab.ID, tab.UserID, tab.DeviceID, tab.TabIDHash, tab.URL, tab.Title, tab.FaviconURL,
@@ -512,7 +512,7 @@ func (r *Router) insertCurrentTab(tx *sql.Tx, tab *models.TabCurrent) error {
 }
 
 func (r *Router) insertTabHistory(tx *sql.Tx, history *models.TabHistory) error {
-	query := `INSERT INTO tab_history 
+	query := `INSERT INTO tab_history
 		(id, user_id, device_id, event_type, url, title, favicon_url, window_id, tab_correlation_id, occurred_at, size_bytes, update_triggers)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 	_, err := tx.Exec(query, history.ID, history.UserID, history.DeviceID, history.EventType, history.URL,
@@ -522,15 +522,15 @@ func (r *Router) insertTabHistory(tx *sql.Tx, history *models.TabHistory) error 
 
 func (r *Router) processTabCreateUpdate(tx *sql.Tx, userID, deviceID, tabIDHash string, event *models.TabEvent) (int64, error) {
 	// For MVP, we'll update the current tabs table with the latest info
-	query := `INSERT OR REPLACE INTO tabs_current 
+	query := `INSERT OR REPLACE INTO tabs_current
 		(id, user_id, device_id, tab_id_hash, url, title, favicon_url, window_id, pinned, discarded, last_active_at, updated_at, version)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-	
+
 	version, err := r.getNextVersion(tx, userID)
 	if err != nil {
 		return 0, err
 	}
-	
+
 	_, err = tx.Exec(query, uuid.New().String(), userID, deviceID, tabIDHash, event.URL, event.Title,
 		event.FaviconURL, event.WindowID, false, false, event.OccurredAt, time.Now(), version)
 	return version, err
@@ -754,7 +754,7 @@ func (r *Router) getCurrentTabsForUser(userID string, sinceVersion int64) ([]mod
 	}
 	type devRow struct {
 		id, browser, name string
-		ver                 int64
+		ver               int64
 	}
 	var pending []devRow
 	for rows.Next() {

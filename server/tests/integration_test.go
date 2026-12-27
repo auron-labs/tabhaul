@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"keepsync-server/internal/api"
+	"keepsync-server/internal/auth"
 	"keepsync-server/internal/config"
 	"keepsync-server/internal/models"
 	"keepsync-server/internal/storage"
@@ -32,12 +33,12 @@ func setupTestServer(t *testing.T) *TestServer {
 
 	// Create test configuration
 	cfg := &config.Config{
-		ServerAddress: ":0", // Let system choose port
-		DatabaseURL:   dbPath,
-		JWTSecret:     "test-secret-key-for-testing-only",
-		QuotaLimitMB:  10, // Small quota for testing
-		TokenTTL:      time.Hour,
-		SMTPHost:      "", // No SMTP for testing
+		ServerAddress:  ":0", // Let system choose port
+		DatabaseURL:    dbPath,
+		JWTSecret:      "test-secret-key-for-testing-only",
+		QuotaLimitMB:   10, // Small quota for testing
+		TokenTTL:       time.Hour,
+		SMTPHost:       "", // No SMTP for testing
 		AllowedOrigins: []string{"*"},
 	}
 
@@ -87,35 +88,11 @@ func TestCompleteUserFlow(t *testing.T) {
 		}
 	})
 
-	// Step 1: Request magic link
-	var magicToken string
-	t.Run("RequestMagicLink", func(t *testing.T) {
-		payload := models.MagicLinkRequest{
-			Email:      email,
-			DeviceName: deviceName,
-		}
-
-		body, _ := json.Marshal(payload)
-		resp, err := http.Post(server.URL+"/auth/magic-link", "application/json", bytes.NewBuffer(body))
-		if err != nil {
-			t.Fatalf("Magic link request failed: %v", err)
-		}
-		defer resp.Body.Close()
-
-		if resp.StatusCode != http.StatusOK {
-			t.Errorf("Expected status 200, got %d", resp.StatusCode)
-		}
-
-		var result map[string]interface{}
-		json.NewDecoder(resp.Body).Decode(&result)
-
-		// In test mode (no SMTP), the token should be returned directly
-		if token, exists := result["token"]; exists {
-			magicToken = token.(string)
-		} else {
-			t.Error("Expected magic token in response")
-		}
-	})
+	// Step 1: Create the token a magic-link email would carry
+	magicToken, err := auth.NewService(server.DB, server.Config).GenerateMagicLink(email, deviceName)
+	if err != nil {
+		t.Fatalf("Failed to generate magic link: %v", err)
+	}
 
 	// Step 2: Activate device
 	var deviceToken string
@@ -482,31 +459,31 @@ func TestAPIValidation(t *testing.T) {
 func TestMain(m *testing.M) {
 	// Set up test environment
 	os.Setenv("JWT_SECRET", "test-secret-key-for-testing-only")
-	
+
 	// Run tests
 	code := m.Run()
-	
+
 	// Clean up and exit
 	os.Exit(code)
 }
 
 // BenchmarkCompleteFlow benchmarks the complete user flow
 func BenchmarkCompleteFlow(b *testing.B) {
-	server := setupTestServer(&testing.T{})
+	server := setupTestServerWith(&testing.T{}, func(cfg *config.Config) { cfg.DevMode = true })
 	defer server.Close()
 	defer server.DB.Close()
 
 	b.ResetTimer()
-	
+
 	for i := 0; i < b.N; i++ {
 		email := fmt.Sprintf("test%d@example.com", i)
-		
+
 		// Request magic link
 		payload := models.MagicLinkRequest{
 			Email:      email,
 			DeviceName: "Benchmark Device",
 		}
-		
+
 		body, _ := json.Marshal(payload)
 		resp, _ := http.Post(server.URL+"/auth/magic-link", "application/json", bytes.NewBuffer(body))
 		resp.Body.Close()

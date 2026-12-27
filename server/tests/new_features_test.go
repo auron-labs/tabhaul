@@ -8,10 +8,13 @@ import (
 	"net/http/httptest"
 	"path/filepath"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"keepsync-server/internal/api"
+	"keepsync-server/internal/auth"
 	"keepsync-server/internal/config"
 	"keepsync-server/internal/models"
 	"keepsync-server/internal/storage"
@@ -89,27 +92,56 @@ func TestEmailValidation(t *testing.T) {
 	}
 }
 
+// TestMagicLinkWithoutSMTP ensures a server that cannot send email never hands
+// the sign-in token to the caller instead.
+func TestMagicLinkWithoutSMTP(t *testing.T) {
+	server := setupTestServerWith(t, nil)
+	defer server.Close()
+	defer server.DB.Close()
+
+	resp, err := http.Post(server.URL+"/auth/magic-link",
+		"application/json", strings.NewReader(`{"email":"user@example.com"}`))
+	if err != nil {
+		t.Fatalf("request failed: %v", err)
+	}
+	defer resp.Body.Close()
+
+	var body map[string]string
+	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
+		t.Fatalf("decode response: %v", err)
+	}
+	if resp.StatusCode != http.StatusForbidden || len(body) != 1 || body["error"] == "" {
+		t.Errorf("expected 403 with only an error, got %d: %v", resp.StatusCode, body)
+	}
+}
+
 // TestPairingCodeFlow exercises the SMTP-free device registration path:
-// request a pairing code, redeem it for a device JWT, and use the JWT
-// against a protected endpoint.
+// request a pairing code from a paired device, redeem it for a device JWT, and
+// use the JWT to reach the same account.
 func TestPairingCodeFlow(t *testing.T) {
 	server := setupTestServerWith(t, nil)
 	defer server.Close()
 	defer server.DB.Close()
 
-	codeBody, _ := json.Marshal(map[string]string{"email": "pair@example.com"})
-	resp, err := http.Post(server.URL+"/auth/pairing",
-		"application/json", bytes.NewBuffer(codeBody))
+	pairedToken := mintDeviceToken(t, server)
+
+	anonResp, err := http.Post(server.URL+"/auth/pairing",
+		"application/json", strings.NewReader(`{"email":"pair@example.com"}`))
 	if err != nil {
-		t.Fatalf("pairing request failed: %v", err)
+		t.Fatalf("unauthenticated pairing request failed: %v", err)
 	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		t.Fatalf("expected 200, got %d", resp.StatusCode)
+	defer anonResp.Body.Close()
+	if anonResp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("expected 401 without a device token, got %d", anonResp.StatusCode)
+	}
+
+	status, raw := authedRequest(t, "POST", server.URL+"/auth/pairing", pairedToken, nil)
+	if status != http.StatusOK {
+		t.Fatalf("expected 200, got %d: %s", status, raw)
 	}
 
 	var codeResp map[string]string
-	if err := json.NewDecoder(resp.Body).Decode(&codeResp); err != nil {
+	if err := json.Unmarshal(raw, &codeResp); err != nil {
 		t.Fatalf("decode pairing response: %v", err)
 	}
 	pairingCode := codeResp["pairing_code"]
@@ -143,15 +175,12 @@ func TestPairingCodeFlow(t *testing.T) {
 		t.Fatal("expected device_token from pairing flow")
 	}
 
-	req, _ := http.NewRequest("GET", server.URL+"/devices", nil)
-	req.Header.Set("Authorization", "Bearer "+activate.DeviceToken)
-	listResp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		t.Fatalf("GET /devices failed: %v", err)
+	status, raw = authedRequest(t, "GET", server.URL+"/devices", activate.DeviceToken, nil)
+	if status != http.StatusOK {
+		t.Fatalf("expected 200, got %d: %s", status, raw)
 	}
-	defer listResp.Body.Close()
-	if listResp.StatusCode != http.StatusOK {
-		t.Fatalf("expected 200, got %d", listResp.StatusCode)
+	if !strings.Contains(string(raw), "Helper Browser") || !strings.Contains(string(raw), "Paired Device") {
+		t.Errorf("expected both devices on one account, got %s", raw)
 	}
 
 	badBody, _ := json.Marshal(models.PairingRequest{
@@ -166,6 +195,54 @@ func TestPairingCodeFlow(t *testing.T) {
 	defer badResp.Body.Close()
 	if badResp.StatusCode != http.StatusUnauthorized {
 		t.Errorf("expected 401 for bad code, got %d", badResp.StatusCode)
+	}
+}
+
+// TestPairingAttemptLimit ensures a burst of guesses is cut off, and that a
+// correct code is refused too once it is. Otherwise guessing could continue.
+func TestPairingAttemptLimit(t *testing.T) {
+	server := setupTestServerWith(t, nil)
+	defer server.Close()
+	defer server.DB.Close()
+
+	status, raw := authedRequest(t, "POST", server.URL+"/auth/pairing", mintDeviceToken(t, server), nil)
+	if status != http.StatusOK {
+		t.Fatalf("expected 200, got %d: %s", status, raw)
+	}
+	var codeResp map[string]string
+	if err := json.Unmarshal(raw, &codeResp); err != nil {
+		t.Fatalf("decode pairing response: %v", err)
+	}
+
+	register := func(code string) *http.Response {
+		t.Helper()
+		body, _ := json.Marshal(models.PairingRequest{PairingCode: code, DeviceName: "Guesser"})
+		resp, err := http.Post(server.URL+"/devices/register", "application/json", bytes.NewBuffer(body))
+		if err != nil {
+			t.Fatalf("register request failed: %v", err)
+		}
+		resp.Body.Close()
+		return resp
+	}
+
+	const guesses = 50
+	var wg sync.WaitGroup
+	var checked atomic.Int32
+	for range guesses {
+		wg.Go(func() {
+			if register("not-a-code").StatusCode == http.StatusUnauthorized {
+				checked.Add(1)
+			}
+		})
+	}
+	wg.Wait()
+	if n := checked.Load(); n == 0 || n > 10 {
+		t.Errorf("expected at most 10 of %d parallel guesses to be checked, got %d", guesses, n)
+	}
+
+	resp := register(codeResp["pairing_code"])
+	if resp.StatusCode != http.StatusTooManyRequests || resp.Header.Get("Retry-After") == "" {
+		t.Errorf("expected 429 with Retry-After for a correct code, got %d", resp.StatusCode)
 	}
 }
 
@@ -267,27 +344,15 @@ func TestSecurityHeaders(t *testing.T) {
 	}
 }
 
-// mintDeviceToken runs the magic-link + activate handshake to obtain a
-// device JWT for the provided server. The server must be configured without
-// SMTP (the default in tests) so the token is returned directly.
+// mintDeviceToken activates a device with a magic-link token, taken from the
+// auth service in place of an email, and returns its device JWT.
 func mintDeviceToken(t *testing.T, server *TestServer) string {
 	t.Helper()
 
 	email := fmt.Sprintf("helper-%d@example.com", time.Now().UnixNano())
-	body, _ := json.Marshal(models.MagicLinkRequest{Email: email, DeviceName: "Helper"})
-	resp, err := http.Post(server.URL+"/auth/magic-link", "application/json", bytes.NewBuffer(body))
+	token, err := auth.NewService(server.DB, server.Config).GenerateMagicLink(email, "Helper")
 	if err != nil {
-		t.Fatalf("magic-link request failed: %v", err)
-	}
-	defer resp.Body.Close()
-
-	var mlResp map[string]interface{}
-	if err := json.NewDecoder(resp.Body).Decode(&mlResp); err != nil {
-		t.Fatalf("decode magic-link response: %v", err)
-	}
-	token, _ := mlResp["token"].(string)
-	if token == "" {
-		t.Fatal("expected token in magic-link response (SMTP should be disabled in tests)")
+		t.Fatalf("generate magic link: %v", err)
 	}
 
 	activate, _ := json.Marshal(models.ActivateRequest{Token: token})

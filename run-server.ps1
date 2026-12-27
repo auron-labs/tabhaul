@@ -17,7 +17,7 @@ if (-not (Get-Command go -ErrorAction SilentlyContinue)) {
 # Ensure modules are enabled
 go env -w GO111MODULE=on | Out-Null
 
-# Require Go 1.21+ for modernc.org/sqlite
+# Go 1.21+ downloads the newer toolchain that server/go.mod asks for
 $versionLine = (go version) 2>$null
 if (-not $versionLine) {
   Write-Error "Go is not installed or not in PATH."

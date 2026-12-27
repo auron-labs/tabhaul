@@ -4,8 +4,8 @@
 // ./extension is already a loadable unpacked extension. Use this config
 // only when producing a minified zip for Web Store / AMO submission:
 //
-//   npm run build           # Chrome build → ./dist
-//   npm run build:firefox   # Firefox build → ./dist
+//   bun run build           # Chrome build → ./dist
+//   bun run build:firefox   # Firefox build → ./dist
 //
 // The source has no ES modules / require() calls, so webpack's job here
 // is just: pick the right manifest, copy static files, and minify JS.
@@ -79,6 +79,8 @@ module.exports = (env, argv) => {
 
     optimization: {
       minimize: isProduction,
+      // Ship HTML and CSS as written; webpack minifies copied files by default.
+      minimizeOptions: { css: false, html: false },
       splitChunks: false
     },
 

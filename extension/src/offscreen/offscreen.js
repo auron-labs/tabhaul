@@ -28,34 +28,39 @@ function connect() {
   }
 
   const wsUrl = buildWebSocketUrl(config.serverUrl, config.deviceToken);
+  let ws;
   try {
-    socket = new WebSocket(wsUrl);
+    ws = new WebSocket(wsUrl);
   } catch (error) {
     logger.warn('Failed to create WebSocket:', error);
     scheduleReconnect();
     return;
   }
 
-  socket.onopen = () => {
+  socket = ws;
+
+  ws.onopen = () => {
     backoffMs = 5000;
     logger.log('WebSocket connected');
   };
 
-  socket.onmessage = (event) => {
+  ws.onmessage = (event) => {
     if (!event?.data) return;
     if (String(event.data).includes('"ping"') || String(event.data).includes('"connected"')) return;
     ext.runtime.sendMessage({ type: 'REALTIME_NOTIFY', payload: event.data }).catch(() => {});
   };
 
-  socket.onerror = () => {
+  ws.onerror = () => {
     try {
-      socket.close();
+      ws.close();
     } catch (error) {
       // ignore
     }
   };
 
-  socket.onclose = () => {
+  ws.onclose = () => {
+    // A socket that stop() replaced closes late; it must not touch its successor.
+    if (socket !== ws) return;
     socket = null;
     scheduleReconnect();
   };
@@ -74,6 +79,15 @@ function stop() {
 
 ext.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message?.type === 'START_WEBSOCKET') {
+    // The service worker sends this on every wake. Keep a healthy connection.
+    if (
+      socket?.readyState === WebSocket.OPEN &&
+      config?.serverUrl === message.serverUrl &&
+      config?.deviceToken === message.deviceToken
+    ) {
+      sendResponse({ success: true });
+      return true;
+    }
     config = {
       serverUrl: message.serverUrl,
       deviceToken: message.deviceToken

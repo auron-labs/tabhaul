@@ -2,10 +2,8 @@
 
 > Sync tabs across Chrome and Firefox browsers with a self-hosted server
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Go Version](https://img.shields.io/badge/Go-1.21+-blue.svg)](https://golang.org)
-[![Node Version](https://img.shields.io/badge/Node-18+-green.svg)](https://nodejs.org)
-[![Docker](https://img.shields.io/badge/Docker-Ready-blue.svg)](https://www.docker.com/)
+[![CI](https://github.com/aaronflorey/keepsync/actions/workflows/ci.yml/badge.svg)](https://github.com/aaronflorey/keepsync/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 > **⚠ Beta — This software is still in active development and testing.
 > Use at your own risk. APIs and data formats may change without notice.**
@@ -14,22 +12,24 @@ A **Manifest V3** browser extension and **Go server** for syncing tabs across
 devices. Privacy-focused, self-hosted, and email-optional — bootstrap with a
 CLI invite token, no SMTP required.
 
+Maintained fork of [lachlanallison/keepsync](https://github.com/lachlanallison/keepsync).
+
 ---
 
 ## Table of Contents
 
 - [Features](#features)
 - [Prerequisites](#prerequisites)
-- [Quick Start (Local Testing)](#quick-start-local-testing)
+- [Quick Start](#quick-start)
   - [1. Install Go](#1-install-go)
   - [2. Configure the server](#2-configure-the-server)
   - [3. Run the server](#3-run-the-server)
-  - [4. Build and load the extension](#4-build-and-load-the-extension)
+  - [4. Load the extension](#4-load-the-extension)
   - [5. Pair a device](#5-pair-a-device)
-- [Running the Test Suite](#running-the-test-suite)
 - [Pairing Methods Explained](#pairing-methods-explained)
 - [Configuration Reference](#configuration-reference)
 - [Production Deployment](#production-deployment)
+- [Development](#development)
 - [Roadmap / TODO](#roadmap--todo)
 
 ---
@@ -51,12 +51,11 @@ CLI invite token, no SMTP required.
 
 | Tool | Version | Required for |
 |---|---|---|
-| **Go** | 1.21+ | Server. Uses `modernc.org/sqlite` so **no CGO/gcc is required**. |
-| **Node.js** | 18+ | *Only* needed to produce minified Web Store / AMO release zips. **Not required for development or testing.** |
+| **Go** | 1.26+ | Server. Uses `modernc.org/sqlite` so **no CGO/gcc is required**. |
+| **Bun** | 1.5+ | *Only* needed to run the extension tests and produce minified Web Store / AMO builds. **Not required to load the extension.** |
 | **Docker** | any | *Optional*, for production `docker-compose` deploys. |
 
 No mail server needed to test locally (`DEV_MODE=true` returns tokens inline).
-No npm needed to load the extension — npm is only for release packaging.
 
 ---
 
@@ -72,7 +71,7 @@ Get a running server and extension in under 5 minutes.
 winget install --id GoLang.Go -e
 # If Go is already installed but not on PATH for the current session:
 $env:PATH += ";C:\Program Files\Go\bin"
-go version  # should print go1.21+ 
+go version  # should print go1.26+
 ```
 
 **macOS:**
@@ -82,13 +81,8 @@ brew install go
 go version
 ```
 
-**Linux (Debian/Ubuntu):**
-
-```bash
-sudo apt install -y golang-go
-# Or install the latest from https://go.dev/dl/
-go version
-```
+**Linux:** install from [go.dev/dl](https://go.dev/dl/); distribution packages are
+often too old.
 
 ### 2. Configure the server
 
@@ -140,7 +134,7 @@ again on subsequent restarts.
   KeepSync Server — FIRST-DEVICE BOOTSTRAP
 ==============================================================
   Paste this token into the extension's "Invite token" field:
-  beac748c663d988d2bc570f0d4b4dee290cdb8087caf863d
+  <one-time invite token>
 ==============================================================
 ```
 
@@ -155,9 +149,9 @@ Need a fresh invite later? `cd server && go run ./cmd invite --email admin@local
 
 ### 4. Load the extension
 
-The `extension/` folder is a loadable unpacked extension — no build step, no
-`npm install`. Edit any file and reload the extension card; there's no watcher
-or bundler.
+The `extension/` folder is a loadable unpacked extension — no install or build
+step. Edit any file and reload the extension card; there's no watcher or
+bundler.
 
 **Firefox:** Open `about:debugging#/runtime/this-firefox` → **Load Temporary
 Add-on...** → select `extension/manifest.json`. Manifest is already Firefox.
@@ -193,16 +187,6 @@ Same as dev-mode magic-link, but requires configured SMTP. Token arrives via ema
 
 ---
 
-## Running the Tests
-
-```bash
-cd server && go test ./...         # unit + integration
-cd server && go test -v ./tests    # integration only
-make test                          # both, via Makefile
-```
-
----
-
 ## Pairing Methods Explained
 
 | Method | Best for | Delivery |
@@ -224,10 +208,10 @@ All settings are environment variables (see `.env.example` for the full list):
 | Variable | Default | Purpose |
 |---|---|---|
 | `SERVER_ADDRESS` | `:8787` | Listen address |
-| `DATABASE_URL` | `./data/keepsync.db` | SQLite path (or `postgres://...`) |
+| `DATABASE_URL` | `./data/keepsync.db` | SQLite path |
 | `JWT_SECRET` | *(required, ≥32 chars)* | Signs device JWTs |
 | `DOMAIN` | — | Public hostname, used in magic-link URLs |
-| `ALLOWED_ORIGINS` | `*` | CORS allowlist (comma-separated) |
+| `ALLOWED_ORIGINS` | — | CORS allowlist (comma-separated). `*` is accepted only with `DEV_MODE=true` |
 | `DEV_MODE` | `false` | Return tokens directly from `/auth/magic-link` |
 | `QUOTA_LIMIT_MB` | `100` | Per-user storage cap |
 | `TOKEN_TTL` | `720h` | Device JWT lifetime |
@@ -237,19 +221,6 @@ All settings are environment variables (see `.env.example` for the full list):
 
 ---
 
-## Packaging for Release
-
-```bash
-cd extension
-npm install                  # one-time, pulls webpack + copy plugin
-npm run build:chrome         # → extension/dist/ (Chrome build, minified)
-npm run build:firefox        # → extension/dist/ (Firefox build, minified)
-```
-
-Webpack copies the target manifest, HTML, CSS, and shared scripts, then minifies
-each JS file. There's no babel, TypeScript, or module bundling — the source has
-no `import`/`require()`.
-
 ## Production Deployment
 
 > **⚠ The Docker Compose and Caddy setup is not fully tested. Use at your own risk.**
@@ -258,6 +229,40 @@ no `import`/`require()`.
 cp .env.example .env         # set real JWT_SECRET, DOMAIN, SMTP (optional)
 docker-compose up -d         # server + Caddy reverse proxy with HTTPS
 ```
+
+---
+
+## Development
+
+Tool versions and tasks live in [`mise.toml`](mise.toml). With
+[mise](https://mise.jdx.dev) installed:
+
+```bash
+mise install       # Go, Bun, and the linters
+mise run deps      # server and extension dependencies
+mise run hooks     # Git hooks (Conventional Commits, formatting, secret scan)
+mise run dev       # server in dev mode; stop it with: mise run dev:stop
+mise run test      # server and extension tests
+mise run check     # everything CI lints; mise run fix applies the fixes
+```
+
+Read the dev server's output, including the first-boot invite token, with
+`pitchfork logs server`.
+
+### Packaging the extension
+
+Both builds write to `extension/dist/`, so package one before building the other:
+
+```bash
+cd extension
+bun install --frozen-lockfile
+bun run build:chrome
+bun run build:firefox && bun run lint   # also runs Mozilla's addons-linter
+```
+
+Webpack copies the target manifest, HTML, CSS, and shared scripts, then minifies
+each JS file. There's no babel, TypeScript, or module bundling — the source has
+no `import`/`require()`.
 
 ---
 

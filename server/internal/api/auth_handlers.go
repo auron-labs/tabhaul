@@ -66,6 +66,12 @@ func (r *Router) createMagicLink(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
+	// Anyone can enter any address, so the token may only go to its mailbox.
+	if !r.config.IsSMTPEnabled() {
+		writeError(w, "Email sign-in is not set up on this server. Use an invite token or a pairing code instead.", http.StatusForbidden)
+		return
+	}
+
 	token, err := r.authService.GenerateMagicLink(email, request.DeviceName)
 	if err != nil {
 		log.Printf("Failed to generate magic link: %v", err)
@@ -79,25 +85,13 @@ func (r *Router) createMagicLink(w http.ResponseWriter, req *http.Request) {
 	// click through a web form that then calls the API.
 	link := r.buildMagicLinkURL(req, token)
 
-	if r.config.IsSMTPEnabled() {
-		if err := r.mailer.SendMagicLink(email, link, token); err != nil {
-			log.Printf("Failed to send magic link email to %s: %v", email, err)
-			writeError(w, "Failed to send magic link email", http.StatusBadGateway)
-			return
-		}
-		writeJSON(w, map[string]string{
-			"message": "Magic link sent to your email",
-		})
+	if err := r.mailer.SendMagicLink(email, link, token); err != nil {
+		log.Printf("Failed to send magic link email to %s: %v", email, err)
+		writeError(w, "Failed to send magic link email", http.StatusBadGateway)
 		return
 	}
-
-	// SMTP not configured — return the token so self-hosters without email can
-	// still bootstrap.  Never enable this behaviour in production deployments
-	// that rely on email-based authentication.
 	writeJSON(w, map[string]string{
-		"message": "Magic link generated (SMTP not configured)",
-		"token":   token,
-		"link":    link,
+		"message": "Magic link sent to your email",
 	})
 }
 
@@ -139,30 +133,10 @@ func (r *Router) activateDevice(w http.ResponseWriter, req *http.Request) {
 
 // createPairingCode handles POST /auth/pairing
 //
-// Generates a short-lived numeric code tied to a user (identified by email)
-// which a new device can redeem via POST /devices/register. This is the
-// SMTP-free fallback described in the PRD.
+// Generates a short-lived code that adds another device to the calling
+// device's account.
 func (r *Router) createPairingCode(w http.ResponseWriter, req *http.Request) {
-	var payload struct {
-		Email string `json:"email"`
-	}
-	if err := json.NewDecoder(req.Body).Decode(&payload); err != nil {
-		writeError(w, "Invalid JSON payload", http.StatusBadRequest)
-		return
-	}
-
-	if payload.Email == "" {
-		writeError(w, "Email is required", http.StatusBadRequest)
-		return
-	}
-
-	email, ok := validateEmail(payload.Email)
-	if !ok {
-		writeError(w, "Invalid email address", http.StatusBadRequest)
-		return
-	}
-
-	code, err := r.authService.GeneratePairingCode(email)
+	code, err := r.authService.GeneratePairingCode(getUserID(req.Context()))
 	if err != nil {
 		log.Printf("Failed to generate pairing code: %v", err)
 		writeError(w, "Failed to generate pairing code", http.StatusInternalServerError)
@@ -234,6 +208,13 @@ func (r *Router) registerDevice(w http.ResponseWriter, req *http.Request) {
 	code := strings.TrimSpace(payload.PairingCode)
 	if code == "" {
 		writeError(w, "Pairing code is required", http.StatusBadRequest)
+		return
+	}
+
+	// Count the attempt before checking the code, so parallel guesses cannot
+	// all pass the limit at once.
+	if allowed, retryAfter := r.pairingLimiter.allow(""); !allowed {
+		writeTooManyRequests(w, "Too many pairing attempts. Try again in a minute.", retryAfter)
 		return
 	}
 
