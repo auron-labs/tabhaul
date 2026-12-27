@@ -185,7 +185,7 @@ func (r *Router) handleWebSocket(w http.ResponseWriter, req *http.Request) {
 					return
 				}
 			case <-pingTicker.C:
-				conn.SetWriteDeadline(time.Now().Add(10 * time.Second)) 
+				conn.SetWriteDeadline(time.Now().Add(10 * time.Second))
 				if err := conn.WriteMessage(websocket.PingMessage, nil); err != nil {
 					return
 				}

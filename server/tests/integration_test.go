@@ -32,12 +32,12 @@ func setupTestServer(t *testing.T) *TestServer {
 
 	// Create test configuration
 	cfg := &config.Config{
-		ServerAddress: ":0", // Let system choose port
-		DatabaseURL:   dbPath,
-		JWTSecret:     "test-secret-key-for-testing-only",
-		QuotaLimitMB:  10, // Small quota for testing
-		TokenTTL:      time.Hour,
-		SMTPHost:      "", // No SMTP for testing
+		ServerAddress:  ":0", // Let system choose port
+		DatabaseURL:    dbPath,
+		JWTSecret:      "test-secret-key-for-testing-only",
+		QuotaLimitMB:   10, // Small quota for testing
+		TokenTTL:       time.Hour,
+		SMTPHost:       "", // No SMTP for testing
 		AllowedOrigins: []string{"*"},
 	}
 
@@ -482,10 +482,10 @@ func TestAPIValidation(t *testing.T) {
 func TestMain(m *testing.M) {
 	// Set up test environment
 	os.Setenv("JWT_SECRET", "test-secret-key-for-testing-only")
-	
+
 	// Run tests
 	code := m.Run()
-	
+
 	// Clean up and exit
 	os.Exit(code)
 }
@@ -497,16 +497,16 @@ func BenchmarkCompleteFlow(b *testing.B) {
 	defer server.DB.Close()
 
 	b.ResetTimer()
-	
+
 	for i := 0; i < b.N; i++ {
 		email := fmt.Sprintf("test%d@example.com", i)
-		
+
 		// Request magic link
 		payload := models.MagicLinkRequest{
 			Email:      email,
 			DeviceName: "Benchmark Device",
 		}
-		
+
 		body, _ := json.Marshal(payload)
 		resp, _ := http.Post(server.URL+"/auth/magic-link", "application/json", bytes.NewBuffer(body))
 		resp.Body.Close()

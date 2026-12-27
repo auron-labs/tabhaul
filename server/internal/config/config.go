@@ -10,19 +10,19 @@ import (
 
 // Config holds all configuration for the server
 type Config struct {
-	ServerAddress string
-	DatabaseURL   string
-	Domain        string
-	SMTPHost      string
-	SMTPPort      int
-	SMTPUsername  string
-	SMTPPassword  string
-	SMTPFrom      string
-	JWTSecret     string
-	QuotaLimitMB  int64
-	TokenTTL      time.Duration
+	ServerAddress  string
+	DatabaseURL    string
+	Domain         string
+	SMTPHost       string
+	SMTPPort       int
+	SMTPUsername   string
+	SMTPPassword   string
+	SMTPFrom       string
+	JWTSecret      string
+	QuotaLimitMB   int64
+	TokenTTL       time.Duration
 	AllowedOrigins []string
-	DevMode       bool
+	DevMode        bool
 
 	// MaxBodyBytes is the largest request body the server will accept. This
 	// primarily protects `/tabs/*` endpoints from oversized payloads.

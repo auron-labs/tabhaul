@@ -24,7 +24,7 @@ const lastSeenThrottleInterval = 5 * time.Second
 
 // Service handles authentication operations
 type Service struct {
-	db   *storage.DB
+	db     *storage.DB
 	config *config.Config
 
 	// lastSeenAt maps deviceID -> time of the last successful last_seen
@@ -560,21 +560,21 @@ func (s *Service) createOrGetUser(email string) (*models.User, error) {
 	query := `SELECT id, email, created_at, quota_limit_mb, quota_used_bytes FROM users WHERE email = ?`
 	var user models.User
 	err := s.db.QueryRow(query, email).Scan(&user.ID, &user.Email, &user.CreatedAt, &user.QuotaLimitMB, &user.QuotaUsedBytes)
-	
+
 	if err == nil {
 		return &user, nil
 	}
-	
+
 	if err != sql.ErrNoRows {
 		return nil, err
 	}
 
 	// Create new user
 	user = models.User{
-		ID:            uuid.New().String(),
-		Email:         email,
-		CreatedAt:     time.Now(),
-		QuotaLimitMB:  s.config.QuotaLimitMB,
+		ID:             uuid.New().String(),
+		Email:          email,
+		CreatedAt:      time.Now(),
+		QuotaLimitMB:   s.config.QuotaLimitMB,
 		QuotaUsedBytes: 0,
 	}
 
@@ -593,55 +593,55 @@ func (s *Service) createOrGetUser(email string) (*models.User, error) {
 }
 
 func (s *Service) storeMagicToken(token *models.AuthToken) error {
-	query := `INSERT INTO auth_tokens (id, user_id, device_id, type, token_hash, expires_at, created_at, revoked) 
+	query := `INSERT INTO auth_tokens (id, user_id, device_id, type, token_hash, expires_at, created_at, revoked)
 			  VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
 	_, err := s.db.Exec(query, token.ID, token.UserID, nil, token.Type, token.TokenHash, token.ExpiresAt, token.CreatedAt, token.Revoked)
 	return err
 }
 
 func (s *Service) storePairingToken(token *models.AuthToken) error {
-	query := `INSERT INTO auth_tokens (id, user_id, device_id, type, token_hash, expires_at, created_at, revoked) 
+	query := `INSERT INTO auth_tokens (id, user_id, device_id, type, token_hash, expires_at, created_at, revoked)
 			  VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
 	_, err := s.db.Exec(query, token.ID, token.UserID, nil, token.Type, token.TokenHash, token.ExpiresAt, token.CreatedAt, token.Revoked)
 	return err
 }
 
 func (s *Service) getMagicToken(tokenHash string) (*models.AuthToken, error) {
-	query := `SELECT id, user_id, type, token_hash, expires_at, created_at, revoked 
-			  FROM auth_tokens 
+	query := `SELECT id, user_id, type, token_hash, expires_at, created_at, revoked
+			  FROM auth_tokens
 			  WHERE token_hash = ? AND type = 'magic' AND expires_at > ? AND revoked = FALSE`
-	
+
 	var token models.AuthToken
 	err := s.db.QueryRow(query, tokenHash, time.Now()).Scan(
 		&token.ID, &token.UserID, &token.Type, &token.TokenHash, &token.ExpiresAt, &token.CreatedAt, &token.Revoked,
 	)
-	
+
 	if err != nil {
 		return nil, err
 	}
-	
+
 	return &token, nil
 }
 
 func (s *Service) getPairingToken(tokenHash string) (*models.AuthToken, error) {
-	query := `SELECT id, user_id, type, token_hash, expires_at, created_at, revoked 
-			  FROM auth_tokens 
+	query := `SELECT id, user_id, type, token_hash, expires_at, created_at, revoked
+			  FROM auth_tokens
 			  WHERE token_hash = ? AND type = 'pairing' AND expires_at > ? AND revoked = FALSE`
-	
+
 	var token models.AuthToken
 	err := s.db.QueryRow(query, tokenHash, time.Now()).Scan(
 		&token.ID, &token.UserID, &token.Type, &token.TokenHash, &token.ExpiresAt, &token.CreatedAt, &token.Revoked,
 	)
-	
+
 	if err != nil {
 		return nil, err
 	}
-	
+
 	return &token, nil
 }
 
 func (s *Service) createDevice(device *models.Device) error {
-	query := `INSERT INTO devices (id, user_id, browser, device_name, created_at, last_seen_at) 
+	query := `INSERT INTO devices (id, user_id, browser, device_name, created_at, last_seen_at)
 			  VALUES (?, ?, ?, ?, ?, ?)`
 	_, err := s.db.Exec(query, device.ID, device.UserID, device.Browser, device.DeviceName, device.CreatedAt, device.LastSeenAt)
 	if err != nil {
@@ -676,7 +676,7 @@ func (s *Service) generateDeviceToken(userID, deviceID string) (string, time.Tim
 }
 
 func (s *Service) storeDeviceToken(token *models.AuthToken) error {
-	query := `INSERT INTO auth_tokens (id, user_id, device_id, type, token_hash, expires_at, created_at, revoked) 
+	query := `INSERT INTO auth_tokens (id, user_id, device_id, type, token_hash, expires_at, created_at, revoked)
 			  VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
 	_, err := s.db.Exec(query, token.ID, token.UserID, token.DeviceID, token.Type, token.TokenHash, token.ExpiresAt, token.CreatedAt, token.Revoked)
 	return err

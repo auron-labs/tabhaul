@@ -135,9 +135,9 @@ class BackgroundService {
         void this.handleTabEvent('updated', merged, changeInfo);
       }
     });
-    this.ext.tabs.onRemoved.addListener((tabId, removeInfo) => 
+    this.ext.tabs.onRemoved.addListener((tabId, removeInfo) =>
       this.handleTabEvent('removed', { id: tabId, ...removeInfo }));
-    this.ext.tabs.onActivated.addListener((activeInfo) => 
+    this.ext.tabs.onActivated.addListener((activeInfo) =>
       this.handleTabActivated(activeInfo));
 
     // Window events
@@ -275,7 +275,7 @@ class BackgroundService {
     }
 
     logger.log('Tab event:', eventType, t && t.id, t && t.url);
-    
+
     try {
       await this.tabManager.handleTabEvent(eventType, t, changeInfo);
       this.syncManager.queueSync();
@@ -320,7 +320,7 @@ class BackgroundService {
 
   async handleInstalled(details) {
     logger.log('Extension installed:', details.reason);
-    
+
     if (details.reason === 'install') {
       // First installation - open options page
       await this.ext.runtime.openOptionsPage();
@@ -375,7 +375,7 @@ class BackgroundService {
           sendResponse({ success: true, result });
           break;
         }
-          
+
         case 'GET_SYNC_STATUS': {
           const status = await this.syncManager.getSyncStatus();
           this.startRealtimeListener();
@@ -414,7 +414,7 @@ class BackgroundService {
           sendResponse({ success: r.ok, ok: r.ok, error: r.error, version: r.version });
           break;
         }
-          
+
         case 'UPDATE_CONFIG': {
           await this.updateConfiguration(message.config);
           sendResponse({ success: true });
@@ -426,7 +426,7 @@ class BackgroundService {
           sendResponse({ success: true });
           break;
         }
-          
+
         case 'GET_REMOTE_TABS': {
           const remoteTabs = await this.apiClient.getCurrentTabs();
           sendResponse({ success: true, data: remoteTabs });
@@ -452,7 +452,7 @@ class BackgroundService {
           sendResponse({ success: true });
           break;
         }
-          
+
         default:
           logger.warn('Unknown message type:', message.type);
           sendResponse({ success: false, error: 'Unknown message type' });
@@ -461,24 +461,24 @@ class BackgroundService {
       logger.error('Error handling message:', error);
       sendResponse({ success: false, error: error.message });
     }
-    
+
     // Return true to keep message port open for async response
     return true;
   }
 
   async updateConfiguration(config) {
     await this.storage.setConfig(config);
-    
+
     if (config.serverUrl) {
       this.apiClient.setServerUrl(config.serverUrl);
     }
-    
+
     if (config.deviceToken) {
       this._pairingClearedForRevoke = false;
       this.deviceToken = config.deviceToken;
       this.apiClient.setDeviceToken(config.deviceToken);
     }
-    
+
     if (!this.isInitialized) {
       await this.initIfNeeded();
       return;
@@ -761,13 +761,13 @@ class BackgroundService {
       if (await this.hasOffscreenDocument()) {
         return;
       }
-      
+
       await this.ext.offscreen.createDocument({
         url: this.ext.runtime.getURL('src/offscreen/offscreen.html'),
         reasons: ['DOM_SCRAPING'], // Required reason
         justification: 'Maintain WebSocket connection for real-time sync'
       });
-      
+
       logger.log('Offscreen document created');
     } catch (error) {
       logger.error('Failed to create offscreen document:', error);
@@ -778,7 +778,7 @@ class BackgroundService {
     if (!this.ext.offscreen) {
       return false;
     }
-    
+
     try {
       const documents = await this.ext.offscreen.hasDocument();
       return documents;
@@ -789,17 +789,17 @@ class BackgroundService {
 
   isRestrictedUrl(url) {
     if (!url) return true;
-    
+
     const restrictedSchemes = [
-      'chrome://', 
-      'chrome-extension://', 
-      'moz-extension://', 
-      'about:', 
+      'chrome://',
+      'chrome-extension://',
+      'moz-extension://',
+      'about:',
       'file://',
       'edge://',
       'opera://'
     ];
-    
+
     return restrictedSchemes.some(scheme => url.startsWith(scheme));
   }
 }

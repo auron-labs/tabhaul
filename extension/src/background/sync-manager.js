@@ -8,7 +8,7 @@
     this.storage = backgroundService.storage;
     this.apiClient = backgroundService.apiClient;
     this.tabManager = backgroundService.tabManager;
-    
+
     this.syncTimeout = null;
     this.isSyncing = false;
     this.lastSyncTime = null;
@@ -27,7 +27,7 @@
 
   async initialize() {
     logger.log('Initializing sync manager...');
-    
+
     // Load last sync time
     const syncState = await this.storage.getSyncState();
     if (syncState) {
@@ -72,10 +72,10 @@
 
     try {
       const result = await this.doSync();
-      
+
       // Reset backoff on successful sync
       this.syncBackoffMs = 1000;
-      
+
       // Update last sync time; successful sync implies server is reachable
       this.lastSyncTime = new Date();
       await this.storage.setSyncState({
@@ -95,7 +95,7 @@
 
       // Implement exponential backoff for failed syncs
       this.syncBackoffMs = Math.min(this.syncBackoffMs * 2, this.maxBackoffMs);
-      
+
       // Schedule retry
       setTimeout(() => {
         void this.performSync().catch((e) => logger.error('sync retry:', e));
@@ -327,7 +327,7 @@
   // Manual sync triggered by user
   async forcSync() {
     logger.log('Manual sync requested');
-    
+
     // Clear any pending debounced sync
     if (this.syncTimeout) {
       clearTimeout(this.syncTimeout);

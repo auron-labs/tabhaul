@@ -17,8 +17,8 @@ type rateLimiter struct {
 }
 
 type limiterBucket struct {
-	count     int
-	resetAt   time.Time
+	count   int
+	resetAt time.Time
 }
 
 func newRateLimiter(limitPerWindow int, window time.Duration) *rateLimiter {

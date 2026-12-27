@@ -226,7 +226,7 @@
     };
 
     errorLog.push(errorEntry);
-    
+
     // Keep only last 100 errors
     if (errorLog.length > 100) {
       errorLog.splice(0, errorLog.length - 100);
@@ -326,10 +326,10 @@
   async remove(key) {
     try {
       await ext.storage.local.remove(key);
-      
+
       // Remove from cache
       this.cache.delete(key);
-      
+
     } catch (error) {
       logger.error(`Failed to remove storage key ${key}:`, error);
       throw error;
@@ -380,10 +380,10 @@
 
       // Clear existing data
       await this.clear();
-      
+
       // Import new data
       await ext.storage.local.set(exportData.data);
-      
+
       logger.log('Data imported successfully');
     } catch (error) {
       logger.error('Failed to import data:', error);
@@ -408,9 +408,9 @@
 
     if (currentVersion !== storedVersion) {
       logger.log(`Migrating data from ${storedVersion} to ${currentVersion}`);
-      
+
       // Future migration logic would go here
-      
+
       await this.set('dataVersion', currentVersion);
     }
   }

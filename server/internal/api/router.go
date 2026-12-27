@@ -29,10 +29,10 @@ type Router struct {
 }
 
 var (
-	metricsMu           sync.Mutex
-	requestCount        int64
-	errorCount          int64
-	requestDurationSum  int64
+	metricsMu          sync.Mutex
+	requestCount       int64
+	errorCount         int64
+	requestDurationSum int64
 )
 
 // NewRouter creates a new API router
