@@ -1,0 +1,59 @@
+[tools]
+actionlint = "1.7.12"
+betterleaks = "2.0.3"
+bun = "1.5.0"
+go = "1.27.5"
+hk = "2.19.0"
+pitchfork = "2.29.0"
+pkl = "0.33.2"
+shellcheck = "0.12.0"
+tombi = "1.12.6"
+zizmor = "1.33.1"
+
+[tasks.deps]
+description = "Install server and extension dependencies from the lockfiles"
+run = ["cd server && go mod download", "cd extension && bun install --frozen-lockfile"]
+
+[tasks.hooks]
+description = "Install the Git hooks"
+run = "hk install --mise"
+
+[tasks.dev]
+description = "Start the server in development mode"
+run = "pitchfork start server"
+
+[tasks."dev:stop"]
+description = "Stop the development server"
+run = "pitchfork stop server"
+
+[tasks."test:server"]
+description = "Run the server tests"
+dir = "server"
+run = "go test ./..."
+
+[tasks."test:extension"]
+description = "Run the extension tests"
+dir = "extension"
+run = "bun run test"
+
+[tasks.test]
+description = "Run all tests"
+depends = ["test:server", "test:extension"]
+
+[tasks."build:server"]
+description = "Build the server binary"
+dir = "server"
+run = "go build -o keepsync-server ./cmd"
+
+[tasks."build:extension"]
+description = "Build the Chrome and Firefox packages in turn, linting the Firefox one"
+dir = "extension"
+run = ["bun run build:chrome", "bun run build:firefox", "bun run lint"]
+
+[tasks.check]
+description = "Run every formatting, lint and secret check"
+run = "hk check --all --no-fail-fast"
+
+[tasks.fix]
+description = "Apply automatic fixes"
+run = "hk fix --all --no-fail-fast"
