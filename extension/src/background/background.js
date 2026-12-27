@@ -1,6 +1,7 @@
 // Cross-Browser Tab Sync - Background script
-// Loaded after dependencies: Chrome via src/background/service-worker.js (importScripts);
-// Firefox via manifest.firefox.json ordered background.scripts.
+// Loaded after its dependencies, in the order manifest.json lists them under
+// background.scripts. The build bundles them into one service worker (Chrome) or
+// event page script (Firefox).
 /* global APIClient, StorageManager, SyncManager, TabManager, BookmarkManager */
 
 logger.log('Background service worker loading...');
@@ -741,8 +742,10 @@ class BackgroundService {
         return;
       }
 
+      // The build compiles this page and its scripts only when the URL is a
+      // literal passed straight to createDocument.
       await this.ext.offscreen.createDocument({
-        url: this.ext.runtime.getURL('src/offscreen/offscreen.html'),
+        url: 'src/offscreen/offscreen.html',
         reasons: ['DOM_SCRAPING'], // Required reason
         justification: 'Maintain WebSocket connection for real-time sync'
       });

@@ -4,7 +4,16 @@
   "version": "1.0.0",
   "description": "Sync tabs across Chrome and Firefox browsers with self-hosted server",
 
-  "permissions": [
+  "chromium:permissions": [
+    "tabs",
+    "storage",
+    "alarms",
+    "downloads",
+    "bookmarks",
+    "history",
+    "offscreen"
+  ],
+  "firefox:permissions": [
     "tabs",
     "storage",
     "alarms",
@@ -13,7 +22,14 @@
     "history"
   ],
 
-  "host_permissions": [
+  "chromium:host_permissions": [
+    "http://localhost/*"
+  ],
+  "chromium:optional_host_permissions": [
+    "https://*/*",
+    "http://*/*"
+  ],
+  "firefox:host_permissions": [
     "http://localhost/*",
     "https://*/*",
     "http://*/*"
@@ -56,7 +72,7 @@
   "author": "KeepSync",
   "homepage_url": "https://github.com/lachlanallison/keepsync",
 
-  "browser_specific_settings": {
+  "firefox:browser_specific_settings": {
     "gecko": {
       "id": "tabsync@keepsync.com",
       "strict_min_version": "140.0",

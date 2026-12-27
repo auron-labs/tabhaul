@@ -46,9 +46,9 @@ dir = "server"
 run = "go build -o keepsync-server ./cmd"
 
 [tasks."build:extension"]
-description = "Build the Chrome and Firefox packages in turn, linting the Firefox one"
+description = "Build the Chrome and Firefox extensions, linting the Firefox one"
 dir = "extension"
-run = ["bun run build:chrome", "bun run build:firefox", "bun run lint"]
+run = ["bun run build", "bun run lint"]
 
 [tasks.check]
 description = "Run every formatting, lint and secret check"

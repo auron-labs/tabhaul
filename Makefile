@@ -64,8 +64,6 @@ server:
 .PHONY: extension
 extension:
 	@echo "Building browser extension (release / minified)..."
-	@echo "NOTE: For local development you do NOT need this step —"
-	@echo "      load the ./extension folder directly as an unpacked extension."
 	cd $(EXTENSION_DIR) && bun install --frozen-lockfile && bun run build
 
 .PHONY: extension-chrome
@@ -82,12 +80,12 @@ extension-firefox:
 extension-package: extension-chrome extension-firefox
 	@echo "Creating extension packages..."
 ifeq ($(DETECTED_OS),Windows)
-	cd $(EXTENSION_DIR) && Compress-Archive -Path dist\* -DestinationPath ..\$(DIST_DIR)\chrome-extension.zip -Force
-	cd $(EXTENSION_DIR) && Compress-Archive -Path dist\* -DestinationPath ..\$(DIST_DIR)\firefox-extension.zip -Force
+	cd $(EXTENSION_DIR) && Compress-Archive -Path dist\chrome\* -DestinationPath ..\$(DIST_DIR)\chrome-extension.zip -Force
+	cd $(EXTENSION_DIR) && Compress-Archive -Path dist\firefox\* -DestinationPath ..\$(DIST_DIR)\firefox-extension.zip -Force
 else
 	$(MKDIR) $(DIST_DIR)
-	cd $(EXTENSION_DIR)/dist && zip -r ../../$(DIST_DIR)/chrome-extension.zip .
-	cd $(EXTENSION_DIR)/dist && zip -r ../../$(DIST_DIR)/firefox-extension.zip .
+	cd $(EXTENSION_DIR)/dist/chrome && zip -r ../../../$(DIST_DIR)/chrome-extension.zip .
+	cd $(EXTENSION_DIR)/dist/firefox && zip -r ../../../$(DIST_DIR)/firefox-extension.zip .
 endif
 
 # Test targets
@@ -128,9 +126,7 @@ dev-server:
 
 .PHONY: dev-extension
 dev-extension:
-	@echo "Extension does not need a watch/build process for development."
-	@echo "Load the ./extension folder unpacked in your browser and click"
-	@echo "Reload on the extension card after each edit."
+	cd $(EXTENSION_DIR) && bun install --frozen-lockfile && bun run dev
 
 # Docker targets
 .PHONY: docker
@@ -236,7 +232,7 @@ clean-all: clean
 # Utility targets
 .PHONY: deps
 deps: deps-server
-	@echo "Extension has no runtime dependencies; Bun is only needed for tests and release packaging."
+	@echo "Extension has no runtime dependencies; run 'make deps-extension' for its build tools."
 
 .PHONY: deps-server
 deps-server:
@@ -245,7 +241,7 @@ deps-server:
 
 .PHONY: deps-extension
 deps-extension:
-	@echo "Installing extension packaging dependencies (for release builds)..."
+	@echo "Installing extension build dependencies..."
 	cd $(EXTENSION_DIR) && bun install --frozen-lockfile
 
 .PHONY: update-deps

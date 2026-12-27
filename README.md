@@ -52,7 +52,7 @@ Maintained fork of [lachlanallison/keepsync](https://github.com/lachlanallison/k
 | Tool | Version | Required for |
 |---|---|---|
 | **Go** | 1.26+ | Server. Uses `modernc.org/sqlite` so **no CGO/gcc is required**. |
-| **Bun** | 1.5+ | *Only* needed to run the extension tests and produce minified Web Store / AMO builds. **Not required to load the extension.** |
+| **Bun** | 1.5+ | Building, running and testing the extension. |
 | **Docker** | any | *Optional*, for production `docker-compose` deploys. |
 
 No mail server needed to test locally (`DEV_MODE=true` returns tokens inline).
@@ -149,19 +149,23 @@ Need a fresh invite later? `cd server && go run ./cmd invite --email admin@local
 
 ### 4. Load the extension
 
-The `extension/` folder is a loadable unpacked extension — no install or build
-step. Edit any file and reload the extension card; there's no watcher or
-bundler.
+Build it, then load the output folder for your browser. The `extension/` source
+folder is not loadable by itself.
+
+```bash
+cd extension
+bun install --frozen-lockfile
+bun run build          # dist/chrome and dist/firefox
+```
 
 **Firefox:** Open `about:debugging#/runtime/this-firefox` → **Load Temporary
-Add-on...** → select `extension/manifest.json`. Manifest is already Firefox.
+Add-on...** → select `extension/dist/firefox/manifest.json`.
 
-**Chrome / Edge:** First swap the manifest, then load:
-```powershell
-Copy-Item extension\manifest.chrome.json extension\manifest.json -Force
-```
-`chrome://extensions` → **Developer mode** → **Load unpacked** → select
-`extension/`. To restore Firefox: `git checkout -- extension/manifest.json`.
+**Chrome / Edge:** `chrome://extensions` → **Developer mode** → **Load
+unpacked** → select `extension/dist/chrome`.
+
+While editing, `bun run dev` (Chrome) or `bun run dev:firefox` opens a browser
+with a separate profile, loads the extension, and reloads it on save.
 
 ### 5. Pair a device
 
@@ -251,18 +255,21 @@ Read the dev server's output, including the first-boot invite token, with
 
 ### Packaging the extension
 
-Both builds write to `extension/dist/`, so package one before building the other:
+```bash
+make extension-package   # dist/chrome-extension.zip and dist/firefox-extension.zip
+```
+
+Or build and zip `extension/dist/chrome` and `extension/dist/firefox` yourself:
 
 ```bash
 cd extension
 bun install --frozen-lockfile
-bun run build:chrome
-bun run build:firefox && bun run lint   # also runs Mozilla's addons-linter
+bun run build && bun run lint   # lint runs Mozilla's addons-linter on the Firefox build
 ```
 
-Webpack copies the target manifest, HTML, CSS, and shared scripts, then minifies
-each JS file. There's no babel, TypeScript, or module bundling — the source has
-no `import`/`require()`.
+[Extension.js](https://extension.js.org) compiles the entries named in
+`manifest.json` and minifies them. Keys prefixed `chromium:` or `firefox:` apply
+to that browser only. The source has no TypeScript or ES modules.
 
 ---
 
