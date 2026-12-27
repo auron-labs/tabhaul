@@ -1,0 +1,22 @@
+{
+  "src/options/options.css": {
+    "declaration-property-value-keyword-no-deprecated": {
+      "count": 8
+    },
+    "keyframes-name-pattern": {
+      "count": 1
+    },
+    "no-descending-specificity": {
+      "count": 18
+    },
+    "no-duplicate-selectors": {
+      "count": 1
+    },
+    "selector-class-pattern": {
+      "count": 25
+    },
+    "selector-id-pattern": {
+      "count": 1
+    }
+  }
+}

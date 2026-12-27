@@ -48,3 +48,7 @@ formatters:
   enable:
     - gofumpt
     - goimports
+
+# Report only what a branch adds; the existing findings are not yet fixed.
+issues:
+  new-from-merge-base: origin/main

@@ -102,7 +102,7 @@ func TestCompleteUserFlow(t *testing.T) {
 		}
 
 		body, _ := json.Marshal(payload)
-		req, _ := http.NewRequest(http.MethodPost, server.URL+"/auth/activate", bytes.NewBuffer(body))
+		req, _ := http.NewRequestWithContext(t.Context(), http.MethodPost, server.URL+"/auth/activate", bytes.NewBuffer(body))
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("X-Browser", browser)
 		req.Header.Set("X-Device-Name", deviceName)
@@ -159,7 +159,7 @@ func TestCompleteUserFlow(t *testing.T) {
 		}
 
 		body, _ := json.Marshal(payload)
-		req, _ := http.NewRequest(http.MethodPost, server.URL+"/tabs/snapshot", bytes.NewBuffer(body))
+		req, _ := http.NewRequestWithContext(t.Context(), http.MethodPost, server.URL+"/tabs/snapshot", bytes.NewBuffer(body))
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("Authorization", "Bearer "+deviceToken)
 
@@ -205,7 +205,7 @@ func TestCompleteUserFlow(t *testing.T) {
 		}
 
 		body, _ := json.Marshal(payload)
-		req, _ := http.NewRequest(http.MethodPost, server.URL+"/tabs/events", bytes.NewBuffer(body))
+		req, _ := http.NewRequestWithContext(t.Context(), http.MethodPost, server.URL+"/tabs/events", bytes.NewBuffer(body))
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("Authorization", "Bearer "+deviceToken)
 
@@ -234,7 +234,7 @@ func TestCompleteUserFlow(t *testing.T) {
 
 	// Step 5: Get current tabs
 	t.Run("GetCurrentTabs", func(t *testing.T) {
-		req, _ := http.NewRequest(http.MethodGet, server.URL+"/tabs/current", nil)
+		req, _ := http.NewRequestWithContext(t.Context(), http.MethodGet, server.URL+"/tabs/current", nil)
 		req.Header.Set("Authorization", "Bearer "+deviceToken)
 
 		client := &http.Client{}
@@ -273,7 +273,7 @@ func TestCompleteUserFlow(t *testing.T) {
 
 	// Step 6: Get devices
 	t.Run("GetDevices", func(t *testing.T) {
-		req, _ := http.NewRequest(http.MethodGet, server.URL+"/devices", nil)
+		req, _ := http.NewRequestWithContext(t.Context(), http.MethodGet, server.URL+"/devices", nil)
 		req.Header.Set("Authorization", "Bearer "+deviceToken)
 
 		client := &http.Client{}
@@ -306,7 +306,7 @@ func TestCompleteUserFlow(t *testing.T) {
 
 	// Step 7: Get quota
 	t.Run("GetQuota", func(t *testing.T) {
-		req, _ := http.NewRequest(http.MethodGet, server.URL+"/quota", nil)
+		req, _ := http.NewRequestWithContext(t.Context(), http.MethodGet, server.URL+"/quota", nil)
 		req.Header.Set("Authorization", "Bearer "+deviceToken)
 
 		client := &http.Client{}
@@ -334,7 +334,7 @@ func TestCompleteUserFlow(t *testing.T) {
 
 	// Step 8: Get history
 	t.Run("GetHistory", func(t *testing.T) {
-		req, _ := http.NewRequest(http.MethodGet, server.URL+"/history?limit=10", nil)
+		req, _ := http.NewRequestWithContext(t.Context(), http.MethodGet, server.URL+"/history?limit=10", nil)
 		req.Header.Set("Authorization", "Bearer "+deviceToken)
 
 		client := &http.Client{}
@@ -381,7 +381,7 @@ func TestAuthenticationFailures(t *testing.T) {
 	})
 
 	t.Run("MissingAuthHeader", func(t *testing.T) {
-		req, _ := http.NewRequest(http.MethodGet, server.URL+"/devices", nil)
+		req, _ := http.NewRequestWithContext(t.Context(), http.MethodGet, server.URL+"/devices", nil)
 
 		client := &http.Client{}
 		resp, err := client.Do(req)
@@ -396,7 +396,7 @@ func TestAuthenticationFailures(t *testing.T) {
 	})
 
 	t.Run("InvalidBearerToken", func(t *testing.T) {
-		req, _ := http.NewRequest(http.MethodGet, server.URL+"/devices", nil)
+		req, _ := http.NewRequestWithContext(t.Context(), http.MethodGet, server.URL+"/devices", nil)
 		req.Header.Set("Authorization", "Bearer invalid-token")
 
 		client := &http.Client{}

@@ -1,4 +1,6 @@
 # Multi-stage build for Go server
+# Alpine drops old package versions, so apk packages are left unpinned.
+# hadolint global ignore=DL3018,DL3066
 FROM golang:1.27-alpine AS builder
 
 # Install build dependencies

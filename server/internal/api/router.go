@@ -237,13 +237,13 @@ func (r *Router) metrics(w http.ResponseWriter, req *http.Request) {
 		avg = requestDurationSum / requestCount
 	}
 	w.Write([]byte("# TYPE keepsync_requests_total counter\n"))
-	fmt.Fprintf(w, "keepsync_requests_total %d\n", requestCount)
+	_, _ = fmt.Fprintf(w, "keepsync_requests_total %d\n", requestCount)
 	w.Write([]byte("# TYPE keepsync_request_errors_total counter\n"))
-	fmt.Fprintf(w, "keepsync_request_errors_total %d\n", errorCount)
+	_, _ = fmt.Fprintf(w, "keepsync_request_errors_total %d\n", errorCount)
 	w.Write([]byte("# TYPE keepsync_request_duration_ms_sum counter\n"))
-	fmt.Fprintf(w, "keepsync_request_duration_ms_sum %d\n", requestDurationSum)
+	_, _ = fmt.Fprintf(w, "keepsync_request_duration_ms_sum %d\n", requestDurationSum)
 	w.Write([]byte("# TYPE keepsync_request_duration_ms_avg gauge\n"))
-	fmt.Fprintf(w, "keepsync_request_duration_ms_avg %d\n", avg)
+	_, _ = fmt.Fprintf(w, "keepsync_request_duration_ms_avg %d\n", avg)
 }
 
 // requestLogger logs method/path/status for incoming requests.

@@ -1,0 +1,515 @@
+{
+  "jest.config.js": {
+    "unicorn/prefer-module": {
+      "count": 1
+    }
+  },
+  "shared/api-client.js": {
+    "anti-slop/no-runtime-typeof": {
+      "count": 6
+    },
+    "class-methods-use-this": {
+      "count": 4
+    },
+    "complexity": {
+      "count": 1
+    },
+    "eqeqeq": {
+      "count": 3
+    },
+    "func-names": {
+      "count": 1
+    },
+    "func-style": {
+      "count": 2
+    },
+    "jsdoc/require-param-description": {
+      "count": 7
+    },
+    "max-classes-per-file": {
+      "count": 1
+    },
+    "no-empty-function": {
+      "count": 1
+    },
+    "no-eq-null": {
+      "count": 3
+    },
+    "no-nested-ternary": {
+      "count": 1
+    },
+    "no-use-before-define": {
+      "count": 2
+    },
+    "no-useless-constructor": {
+      "count": 1
+    },
+    "require-unicode-regexp": {
+      "count": 3
+    }
+  },
+  "shared/logger.js": {
+    "anti-slop/no-runtime-typeof": {
+      "count": 1
+    },
+    "func-names": {
+      "count": 1
+    },
+    "func-style": {
+      "count": 2
+    },
+    "no-empty-function": {
+      "count": 2
+    },
+    "prefer-rest-params": {
+      "count": 5
+    },
+    "prefer-spread": {
+      "count": 4
+    },
+    "require-unicode-regexp": {
+      "count": 2
+    },
+    "unicorn/consistent-function-scoping": {
+      "count": 2
+    }
+  },
+  "shared/quota-ui.js": {
+    "func-names": {
+      "count": 1
+    },
+    "func-style": {
+      "count": 2
+    },
+    "unicorn/prefer-module": {
+      "count": 1
+    }
+  },
+  "shared/sentry.js": {
+    "func-names": {
+      "count": 1
+    },
+    "require-unicode-regexp": {
+      "count": 1
+    },
+    "unicorn/consistent-function-scoping": {
+      "count": 1
+    }
+  },
+  "shared/storage.js": {
+    "class-methods-use-this": {
+      "count": 3
+    },
+    "eqeqeq": {
+      "count": 2
+    },
+    "func-names": {
+      "count": 1
+    },
+    "jsdoc/require-param-description": {
+      "count": 1
+    },
+    "no-eq-null": {
+      "count": 2
+    },
+    "no-inline-comments": {
+      "count": 4
+    }
+  },
+  "shared/tab-favicon.js": {
+    "func-names": {
+      "count": 1
+    },
+    "func-style": {
+      "count": 2
+    },
+    "jsdoc/require-param-description": {
+      "count": 3
+    },
+    "unicorn/prefer-add-event-listener": {
+      "count": 2
+    }
+  },
+  "src/background/background.js": {
+    "anti-slop/no-runtime-typeof": {
+      "count": 3
+    },
+    "class-methods-use-this": {
+      "count": 2
+    },
+    "complexity": {
+      "count": 2
+    },
+    "eqeqeq": {
+      "count": 2
+    },
+    "no-empty-function": {
+      "count": 1
+    },
+    "no-eq-null": {
+      "count": 2
+    },
+    "no-inline-comments": {
+      "count": 1
+    },
+    "promise/prefer-await-to-callbacks": {
+      "count": 4
+    },
+    "require-unicode-regexp": {
+      "count": 1
+    },
+    "unicorn/no-this-assignment": {
+      "count": 1
+    },
+    "unicorn/prefer-add-event-listener": {
+      "count": 3
+    },
+    "unicorn/prefer-math-min-max": {
+      "count": 1
+    },
+    "unicorn/prefer-module": {
+      "count": 2
+    }
+  },
+  "src/background/bookmark-manager.js": {
+    "anti-slop/no-runtime-typeof": {
+      "count": 4
+    },
+    "complexity": {
+      "count": 1
+    },
+    "eqeqeq": {
+      "count": 13
+    },
+    "func-names": {
+      "count": 1
+    },
+    "func-style": {
+      "count": 1
+    },
+    "no-await-in-loop": {
+      "count": 7
+    },
+    "no-eq-null": {
+      "count": 13
+    },
+    "no-plusplus": {
+      "count": 1
+    },
+    "no-unused-vars": {
+      "count": 1
+    },
+    "prefer-destructuring": {
+      "count": 1
+    },
+    "promise/prefer-await-to-callbacks": {
+      "count": 1
+    },
+    "typescript/no-dynamic-delete": {
+      "count": 4
+    },
+    "unicorn/no-array-sort": {
+      "count": 1
+    },
+    "unicorn/no-await-expression-member": {
+      "count": 2
+    },
+    "unicorn/no-lonely-if": {
+      "count": 1
+    }
+  },
+  "src/background/sync-manager.js": {
+    "anti-slop/no-runtime-typeof": {
+      "count": 7
+    },
+    "class-methods-use-this": {
+      "count": 5
+    },
+    "complexity": {
+      "count": 2
+    },
+    "eqeqeq": {
+      "count": 4
+    },
+    "func-names": {
+      "count": 1
+    },
+    "jsdoc/require-param-description": {
+      "count": 1
+    },
+    "no-await-in-loop": {
+      "count": 1
+    },
+    "no-eq-null": {
+      "count": 4
+    },
+    "no-inline-comments": {
+      "count": 2
+    },
+    "promise/avoid-new": {
+      "count": 1
+    },
+    "promise/prefer-await-to-callbacks": {
+      "count": 1
+    },
+    "require-await": {
+      "count": 1
+    },
+    "unicorn/no-array-for-each": {
+      "count": 1
+    },
+    "unicorn/no-array-reduce": {
+      "count": 1
+    },
+    "unicorn/no-array-sort": {
+      "count": 1
+    },
+    "unicorn/no-useless-length-check": {
+      "count": 1
+    }
+  },
+  "src/background/tab-manager.js": {
+    "anti-slop/no-runtime-typeof": {
+      "count": 4
+    },
+    "class-methods-use-this": {
+      "count": 3
+    },
+    "complexity": {
+      "count": 1
+    },
+    "eqeqeq": {
+      "count": 6
+    },
+    "func-names": {
+      "count": 1
+    },
+    "no-bitwise": {
+      "count": 2
+    },
+    "no-eq-null": {
+      "count": 6
+    },
+    "no-inline-comments": {
+      "count": 1
+    },
+    "no-plusplus": {
+      "count": 3
+    },
+    "no-unused-vars": {
+      "count": 1
+    },
+    "promise/prefer-await-to-callbacks": {
+      "count": 1
+    },
+    "unicorn/consistent-function-scoping": {
+      "count": 1
+    },
+    "unicorn/no-array-for-each": {
+      "count": 1
+    },
+    "unicorn/prefer-code-point": {
+      "count": 1
+    }
+  },
+  "src/offscreen/offscreen.js": {
+    "func-style": {
+      "count": 4
+    },
+    "no-empty-function": {
+      "count": 1
+    },
+    "no-implicit-globals": {
+      "count": 4
+    },
+    "no-use-before-define": {
+      "count": 1
+    },
+    "require-unicode-regexp": {
+      "count": 2
+    },
+    "unicorn/prefer-add-event-listener": {
+      "count": 4
+    }
+  },
+  "src/options/options.js": {
+    "anti-slop/no-runtime-typeof": {
+      "count": 11
+    },
+    "class-methods-use-this": {
+      "count": 23
+    },
+    "complexity": {
+      "count": 11
+    },
+    "eqeqeq": {
+      "count": 12
+    },
+    "func-style": {
+      "count": 2
+    },
+    "no-alert": {
+      "count": 1
+    },
+    "no-await-in-loop": {
+      "count": 1
+    },
+    "no-eq-null": {
+      "count": 12
+    },
+    "no-implicit-globals": {
+      "count": 2
+    },
+    "no-nested-ternary": {
+      "count": 1
+    },
+    "no-plusplus": {
+      "count": 5
+    },
+    "no-shadow": {
+      "count": 1
+    },
+    "prefer-destructuring": {
+      "count": 1
+    },
+    "promise/prefer-await-to-callbacks": {
+      "count": 4
+    },
+    "require-unicode-regexp": {
+      "count": 2
+    },
+    "typescript/no-dynamic-delete": {
+      "count": 1
+    },
+    "unicorn/consistent-function-scoping": {
+      "count": 11
+    },
+    "unicorn/no-array-for-each": {
+      "count": 25
+    },
+    "unicorn/no-array-reduce": {
+      "count": 2
+    },
+    "unicorn/no-array-sort": {
+      "count": 3
+    },
+    "unicorn/no-useless-length-check": {
+      "count": 1
+    },
+    "unicorn/prefer-logical-operator-over-ternary": {
+      "count": 1
+    },
+    "unicorn/prefer-math-min-max": {
+      "count": 1
+    },
+    "unicorn/prefer-modern-dom-apis": {
+      "count": 1
+    },
+    "unicorn/prefer-number-coercion": {
+      "count": 2
+    },
+    "unicorn/prefer-ternary": {
+      "count": 8
+    }
+  },
+  "src/popup/popup.js": {
+    "anti-slop/no-runtime-typeof": {
+      "count": 5
+    },
+    "class-methods-use-this": {
+      "count": 9
+    },
+    "complexity": {
+      "count": 1
+    },
+    "eqeqeq": {
+      "count": 4
+    },
+    "func-style": {
+      "count": 2
+    },
+    "no-await-in-loop": {
+      "count": 1
+    },
+    "no-eq-null": {
+      "count": 4
+    },
+    "no-implicit-globals": {
+      "count": 2
+    },
+    "no-param-reassign": {
+      "count": 2
+    },
+    "no-plusplus": {
+      "count": 2
+    },
+    "oxc/branches-sharing-code": {
+      "count": 1
+    },
+    "promise/prefer-await-to-callbacks": {
+      "count": 1
+    },
+    "require-await": {
+      "count": 1
+    },
+    "require-unicode-regexp": {
+      "count": 1
+    },
+    "unicorn/no-array-for-each": {
+      "count": 3
+    },
+    "unicorn/no-array-reduce": {
+      "count": 2
+    },
+    "unicorn/no-array-sort": {
+      "count": 1
+    },
+    "unicorn/no-useless-length-check": {
+      "count": 1
+    }
+  },
+  "tests/logger.test.js": {
+    "anti-slop/no-runtime-typeof": {
+      "count": 5
+    },
+    "jsdoc/check-tag-names": {
+      "count": 1
+    }
+  },
+  "tests/realtime.test.js": {
+    "jsdoc/check-tag-names": {
+      "count": 1
+    },
+    "node/global-require": {
+      "count": 1
+    },
+    "prefer-destructuring": {
+      "count": 1
+    },
+    "promise/avoid-new": {
+      "count": 1
+    },
+    "require-await": {
+      "count": 8
+    },
+    "unicorn/prefer-module": {
+      "count": 2
+    }
+  },
+  "tests/setup.js": {
+    "unicorn/prefer-module": {
+      "count": 1
+    }
+  },
+  "tests/storage.test.js": {
+    "jsdoc/check-tag-names": {
+      "count": 1
+    },
+    "no-unused-vars": {
+      "count": 1
+    },
+    "unicorn/prefer-module": {
+      "count": 1
+    }
+  }
+}

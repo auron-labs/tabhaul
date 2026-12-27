@@ -20,7 +20,7 @@ func NewDB(databaseURL string) (*DB, error) {
 	// Create directory if it doesn't exist (for SQLite)
 	if filepath.Ext(databaseURL) == ".db" {
 		dir := filepath.Dir(databaseURL)
-		if err := os.MkdirAll(dir, 0o755); err != nil {
+		if err := os.MkdirAll(dir, 0o755); err != nil { //nolint:gosec // The data directory keeps its existing permissions.
 			return nil, fmt.Errorf("failed to create data directory: %w", err)
 		}
 	}

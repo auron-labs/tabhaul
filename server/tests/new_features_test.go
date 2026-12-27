@@ -152,7 +152,7 @@ func TestPairingCodeFlow(t *testing.T) {
 		PairingCode: pairingCode,
 		DeviceName:  "Paired Device",
 	})
-	regReq, _ := http.NewRequest(http.MethodPost, server.URL+"/devices/register",
+	regReq, _ := http.NewRequestWithContext(t.Context(), http.MethodPost, server.URL+"/devices/register",
 		bytes.NewBuffer(regBody))
 	regReq.Header.Set("Content-Type", "application/json")
 	regReq.Header.Set("X-Browser", "firefox")
@@ -266,7 +266,7 @@ func TestBodySizeLimit(t *testing.T) {
 		}},
 	})
 
-	req, _ := http.NewRequest(http.MethodPost, server.URL+"/tabs/snapshot", bytes.NewBuffer(payload))
+	req, _ := http.NewRequestWithContext(t.Context(), http.MethodPost, server.URL+"/tabs/snapshot", bytes.NewBuffer(payload))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+deviceToken)
 
@@ -298,7 +298,7 @@ func TestRateLimit(t *testing.T) {
 
 	var saw429 bool
 	for i := range 20 {
-		req, _ := http.NewRequest(http.MethodGet, server.URL+"/quota", nil)
+		req, _ := http.NewRequestWithContext(t.Context(), http.MethodGet, server.URL+"/quota", nil)
 		req.Header.Set("Authorization", "Bearer "+deviceToken)
 		resp, err := http.DefaultClient.Do(req)
 		if err != nil {
@@ -355,7 +355,7 @@ func mintDeviceToken(t *testing.T, server *TestServer) string {
 	}
 
 	activate, _ := json.Marshal(models.ActivateRequest{Token: token})
-	req, _ := http.NewRequest(http.MethodPost, server.URL+"/auth/activate", bytes.NewBuffer(activate))
+	req, _ := http.NewRequestWithContext(t.Context(), http.MethodPost, server.URL+"/auth/activate", bytes.NewBuffer(activate))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("X-Browser", "chrome")
 	req.Header.Set("X-Device-Name", "Helper Browser")
