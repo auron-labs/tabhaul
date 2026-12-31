@@ -41,17 +41,20 @@ extension/
 │   │   ├── sync-manager.js   Snapshot/event upload + 409 retry logic
 │   │   └── tab-manager.js    Chrome tabs API glue
 │   ├── popup/                Toolbar popup UI
-│   ├── options/              Settings page (setup, devices, history)
+│   ├── options/              Settings page (React; one file per section in tabs/)
+│   ├── components/ui/        shadcn components (generated)
 │   └── offscreen/            Chrome offscreen doc for persistent WebSocket
 └── package.json              Scripts; turns Extension.js telemetry off
 ```
 
 ## How the scripts load
 
-The source uses no ES modules. Scripts share globals and load in order:
+Outside the settings page the source uses no ES modules. Scripts share globals and load in order:
 
 - **Background:** the `background.scripts` list in `manifest.json`. The build bundles it into a service worker on Chrome and an event page on Firefox.
 - **Popup, options and offscreen pages:** ordinary `<script src>` tags, bundled into one script per page.
+
+The settings page is React with [shadcn/ui](https://ui.shadcn.com) and Tailwind. Its entry is `src/options/main.jsx`, loaded after the shared scripts. `@/` resolves to `src/`. Add components with `bunx shadcn@latest add <name>`.
 
 The build moves the popup to `action/` and the options page to `options/`.
 

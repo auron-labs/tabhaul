@@ -4,5 +4,6 @@ import core from "ultracite/oxlint/core";
 
 export default defineConfig({
   extends: [core, antiSlop],
-  ignorePatterns: core.ignorePatterns,
+  // shadcn components are generated; change them with the shadcn CLI.
+  ignorePatterns: [...(core.ignorePatterns ?? []), "src/components/ui/**"],
 });

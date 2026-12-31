@@ -1,5 +1,14 @@
 // API Client - Shared between extension components and server communication
 (function (globalScope) {
+  // Stays under the server's default request limit (MAX_BODY_BYTES, 2 MiB).
+  const EVENT_BATCH_BYTES = 1024 * 1024;
+
+  // Inline favicons can be large enough to push a request over that limit.
+  // Stays inside the wrapper so it does not become a global in the background.
+  // oxlint-disable-next-line unicorn/consistent-function-scoping
+  const linkedFaviconUrl = (url) =>
+    url && !url.startsWith("data:") ? url : "";
+
   class APIClient {
     serverUrl = null;
     deviceToken = null;
@@ -544,7 +553,7 @@
         tab_id: tab.tabId ?? tab.tab_id ?? 0,
         url: tab.url,
         title: tab.title || "",
-        favicon_url: tab.faviconUrl || tab.favicon_url || "",
+        favicon_url: linkedFaviconUrl(tab.faviconUrl || tab.favicon_url),
         window_id: tab.windowId ?? tab.window_id ?? 0,
         pinned: !!tab.pinned,
         discarded: !!tab.discarded,
@@ -581,7 +590,7 @@
           event_type: event.eventType || event.event_type,
           url: event.url,
           title: event.title || "",
-          favicon_url: event.faviconUrl || event.favicon_url || "",
+          favicon_url: linkedFaviconUrl(event.faviconUrl || event.favicon_url),
           window_id: event.windowId ?? event.window_id ?? 0,
           tab_correlation_id:
             event.tabCorrelationId || event.tab_correlation_id || "",
@@ -598,6 +607,27 @@
       });
 
       return { events };
+    }
+
+    /** Splits queued events, in order, into groups small enough to upload. */
+    batchEvents(events) {
+      const batches = [];
+      let bytes = 0;
+
+      for (const event of events) {
+        const wire = this.normalizeEvents({ events: [event] });
+        const { size } = new Blob([JSON.stringify(wire)]);
+
+        if (!batches.length || bytes + size > EVENT_BATCH_BYTES) {
+          batches.push([]);
+          bytes = 0;
+        }
+
+        batches.at(-1).push(event);
+        bytes += size;
+      }
+
+      return batches;
     }
 
     /**
@@ -662,18 +692,18 @@
     }
   }
 
-  // Browser detection utility — in Firefox, `chrome` is also defined for
-  // WebExtension compatibility, so we must test `browser` first.
+  // Chrome and Firefox can both define `browser` and `chrome`, so the
+  // extension's own URL scheme is what tells them apart.
   function detectBrowser() {
-    if (typeof browser !== "undefined" && browser.runtime) {
-      return "firefox";
+    const runtime = globalScope.browser?.runtime ?? globalScope.chrome?.runtime;
+
+    if (!runtime) {
+      return "unknown";
     }
 
-    if (typeof chrome !== "undefined" && chrome.runtime) {
-      return "chrome";
-    }
-
-    return "unknown";
+    return runtime.getURL("").startsWith("moz-extension:")
+      ? "firefox"
+      : "chrome";
   }
 
   // URL validation utility

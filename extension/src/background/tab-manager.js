@@ -7,7 +7,6 @@
       this.backgroundService = backgroundService;
       this.storage = backgroundService.storage;
       this.apiClient = backgroundService.apiClient;
-      this.eventQueue = [];
       this.isProcessing = false;
       this.tabCache = new Map();
       this.tabCacheSaveTimeout = null;
@@ -170,9 +169,15 @@
       return storedEvents;
     }
 
-    async clearEventQueue() {
-      this.eventQueue = [];
-      await this.storage.clearQueuedEvents();
+    // Removes only what was uploaded, so events queued or updated during the
+    // request are sent by the next sync.
+    async removeQueuedEvents(uploaded) {
+      const sent = new Set(uploaded.map((event) => JSON.stringify(event)));
+      const queued = await this.getQueuedEvents();
+
+      await this.storage.setQueuedEvents(
+        queued.filter((event) => !sent.has(JSON.stringify(event)))
+      );
     }
 
     async storeTabEvent(event) {

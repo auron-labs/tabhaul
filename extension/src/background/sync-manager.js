@@ -10,6 +10,7 @@
       this.tabManager = backgroundService.tabManager;
 
       this.syncTimeout = null;
+      this.retryTimeout = null;
       this.isSyncing = false;
       this.lastSyncTime = null;
       this.lastServerVersion = 0;
@@ -95,6 +96,8 @@
 
         // Reset backoff on successful sync
         this.syncBackoffMs = 1000;
+        clearTimeout(this.retryTimeout);
+        this.retryTimeout = null;
 
         // Update last sync time; successful sync implies server is reachable
         this.lastSyncTime = new Date();
@@ -124,8 +127,9 @@
           this.maxBackoffMs
         );
 
-        // Schedule retry
-        setTimeout(() => {
+        // Tab events and timers also start syncs; keep one pending retry.
+        this.retryTimeout ??= setTimeout(() => {
+          this.retryTimeout = null;
           void this.performSync().catch((error_) =>
             logger.error("sync retry:", error_)
           );
@@ -158,39 +162,37 @@
       /** When true, tab events were POSTed and ack'd this pass — skip chrome.history backfill to avoid duplicate rows. */
       let skipHistoryBackfillThisSync = false;
 
-      if (nQueued > 0) {
+      // Batches go one at a time: order matters, and each is dequeued once accepted.
+      /* oxlint-disable no-await-in-loop */
+      for (const batch of nQueued > 0
+        ? this.apiClient.batchEvents(queuedEvents)
+        : []) {
         const eventsResponse = await this.apiClient.uploadEvents({
-          events: queuedEvents,
+          events: batch,
         });
 
         const applied = eventsResponse.appliedCount;
         const conflicts = eventsResponse.conflictsCreated;
-        result.eventsSynced = applied;
+        result.eventsSynced += applied;
         this.updateServerVersion(eventsResponse.serverVersion);
 
-        if (eventsResponse.acknowledged) {
-          await this.tabManager.clearEventQueue();
-          skipHistoryBackfillThisSync = true;
+        if (!eventsResponse.acknowledged) {
+          logger.warn(
+            "[KeepSync:history] doSync: upload not acknowledged, events stay queued",
+            { sent: batch.length, applied, conflicts }
+          );
+          break;
         }
 
-        if (applied === 0 && nQueued > 0 && eventsResponse.acknowledged) {
-          logger.info(
-            "[KeepSync:history] doSync: event upload acknowledged; no new history row (server dedup / no-op)",
-            { queued: nQueued, conflicts }
-          );
-        } else if (applied > 0) {
-          logger.info("[KeepSync:history] doSync:queue cleared after upload", {
-            queued: nQueued,
-            applied,
-            conflicts,
-          });
-        } else {
-          logger.warn(
-            "[KeepSync:history] 0 events applied, queue not cleared — check service worker + server",
-            { queued: nQueued, acknowledged: eventsResponse.acknowledged }
-          );
-        }
+        await this.tabManager.removeQueuedEvents(batch);
+        skipHistoryBackfillThisSync = true;
+        logger.info("[KeepSync:history] doSync: uploaded queued events", {
+          sent: batch.length,
+          applied,
+          conflicts,
+        });
       }
+      /* oxlint-enable no-await-in-loop */
 
       const eventsApplied = result.eventsSynced;
 

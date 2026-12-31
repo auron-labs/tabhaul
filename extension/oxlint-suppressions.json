@@ -98,7 +98,7 @@
   },
   "shared/storage.js": {
     "class-methods-use-this": {
-      "count": 3
+      "count": 2
     },
     "eqeqeq": {
       "count": 2
@@ -332,86 +332,6 @@
       "count": 4
     }
   },
-  "src/options/options.js": {
-    "anti-slop/no-runtime-typeof": {
-      "count": 11
-    },
-    "class-methods-use-this": {
-      "count": 23
-    },
-    "complexity": {
-      "count": 11
-    },
-    "eqeqeq": {
-      "count": 12
-    },
-    "func-style": {
-      "count": 2
-    },
-    "no-alert": {
-      "count": 1
-    },
-    "no-await-in-loop": {
-      "count": 1
-    },
-    "no-eq-null": {
-      "count": 12
-    },
-    "no-implicit-globals": {
-      "count": 2
-    },
-    "no-nested-ternary": {
-      "count": 1
-    },
-    "no-plusplus": {
-      "count": 5
-    },
-    "no-shadow": {
-      "count": 1
-    },
-    "prefer-destructuring": {
-      "count": 1
-    },
-    "promise/prefer-await-to-callbacks": {
-      "count": 4
-    },
-    "require-unicode-regexp": {
-      "count": 2
-    },
-    "typescript/no-dynamic-delete": {
-      "count": 1
-    },
-    "unicorn/consistent-function-scoping": {
-      "count": 11
-    },
-    "unicorn/no-array-for-each": {
-      "count": 25
-    },
-    "unicorn/no-array-reduce": {
-      "count": 2
-    },
-    "unicorn/no-array-sort": {
-      "count": 3
-    },
-    "unicorn/no-useless-length-check": {
-      "count": 1
-    },
-    "unicorn/prefer-logical-operator-over-ternary": {
-      "count": 1
-    },
-    "unicorn/prefer-math-min-max": {
-      "count": 1
-    },
-    "unicorn/prefer-modern-dom-apis": {
-      "count": 1
-    },
-    "unicorn/prefer-number-coercion": {
-      "count": 2
-    },
-    "unicorn/prefer-ternary": {
-      "count": 8
-    }
-  },
   "src/popup/popup.js": {
     "anti-slop/no-runtime-typeof": {
       "count": 5
@@ -465,6 +385,11 @@
       "count": 1
     },
     "unicorn/no-useless-length-check": {
+      "count": 1
+    }
+  },
+  "tests/detect-browser.test.js": {
+    "unicorn/prefer-module": {
       "count": 1
     }
   },

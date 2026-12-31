@@ -63,10 +63,6 @@
       await this.set("queuedEvents", events);
     }
 
-    async clearQueuedEvents() {
-      await this.remove("queuedEvents");
-    }
-
     // Remote tabs from other devices
     async getRemoteTabs() {
       return await this.get("remoteTabs", []);
@@ -157,7 +153,7 @@
       return await this.get("deviceInfo", {
         id: null,
         name: "",
-        browser: this.detectBrowser(),
+        browser: globalScope.detectBrowser(),
         version: ext.runtime.getManifest().version,
         registeredAt: null,
       });
@@ -401,18 +397,6 @@
         logger.error("Failed to import data:", error);
         throw error;
       }
-    }
-
-    detectBrowser() {
-      if (typeof browser !== "undefined" && browser.runtime) {
-        return "firefox";
-      }
-
-      if (typeof chrome !== "undefined" && chrome.runtime) {
-        return "chrome";
-      }
-
-      return "unknown";
     }
 
     // Migration utilities (for future use)
