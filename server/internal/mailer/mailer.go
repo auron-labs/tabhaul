@@ -9,11 +9,11 @@ package mailer
 
 import (
 	"errors"
-	"keepsync-server/internal/config"
 	"net"
 	"net/smtp"
 	"strconv"
 	"strings"
+	"tabhaul-server/internal/config"
 )
 
 // Mailer sends authentication-related emails via SMTP.
@@ -36,7 +36,7 @@ func New(cfg *config.Config) *Mailer {
 		username: cfg.SMTPUsername,
 		password: cfg.SMTPPassword,
 		from:     cfg.SMTPFrom,
-		appName:  "KeepSync",
+		appName:  "Tabhaul",
 	}
 }
 

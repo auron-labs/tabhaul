@@ -1156,7 +1156,7 @@ class PopupController {
 
   openHelp() {
     ext.tabs.create({
-      url: "https://github.com/keepsync/extension/wiki",
+      url: "https://github.com/aaronflorey/tabhaul#readme",
       active: true,
     });
     window.close();

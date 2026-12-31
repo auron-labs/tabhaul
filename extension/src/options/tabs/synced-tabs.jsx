@@ -27,7 +27,7 @@ import { useOptions, useStorageChange } from "../options-context";
 const POLL_MS = 60_000;
 
 /** sessionStorage JSON: { [deviceId]: true } when that device is minimised */
-const COLLAPSED_KEY = "keepsyncTabsDeviceCollapsed";
+const COLLAPSED_KEY = "tabhaulTabsDeviceCollapsed";
 
 const HEARTBEAT_FIELDS = new Set([
   "serverReachable",

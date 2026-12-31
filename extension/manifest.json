@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "KeepSync",
+  "name": "Tabhaul",
   "version": "1.0.0",
   "description": "Sync tabs across Chrome and Firefox browsers with self-hosted server",
 
@@ -52,7 +52,7 @@
 
   "action": {
     "default_popup": "src/popup/popup.html",
-    "default_title": "KeepSync",
+    "default_title": "Tabhaul",
     "default_icon": "icons/icon.svg"
   },
 
@@ -65,12 +65,12 @@
     "extension_pages": "script-src 'self'; object-src 'self'"
   },
 
-  "author": "KeepSync",
-  "homepage_url": "https://github.com/aaronflorey/keepsync",
+  "author": "Tabhaul",
+  "homepage_url": "https://github.com/aaronflorey/tabhaul",
 
   "firefox:browser_specific_settings": {
     "gecko": {
-      "id": "tabsync@keepsync.com",
+      "id": "tabhaul@aaronflorey",
       "strict_min_version": "140.0",
       "data_collection_permissions": {
         "required": ["bookmarksInfo", "browsingActivity"]

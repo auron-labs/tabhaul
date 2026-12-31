@@ -40,7 +40,7 @@ const storage = new StorageManager();
 const api = new APIClient();
 
 const OPEN_TAB_KEY = "optionsOpenTab";
-const SIDEBAR_KEY = "keepsyncOptionsSidebarCollapsed";
+const SIDEBAR_KEY = "tabhaulOptionsSidebarCollapsed";
 
 const SECTIONS = [
   { Icon: Settings, Panel: SetupTab, id: "setup", label: "Setup" },
@@ -437,7 +437,7 @@ const Shell = ({ boot }) => {
         <header className="mb-6 flex items-center justify-between gap-4">
           <h1 className="flex items-center gap-2 text-2xl font-semibold">
             <img src={ext.runtime.getURL("icons/icon.svg")} alt="" width="24" />
-            KeepSync
+            Tabhaul
           </h1>
           <div className="text-muted-foreground flex items-center gap-3 text-xs">
             <span className="font-mono">

@@ -1,5 +1,5 @@
 {
-  "name": "keepsync-extension",
+  "name": "tabhaul-extension",
   "version": "1.0.0",
   "private": true,
   "description": "Cross-browser tab sync extension",
@@ -10,7 +10,7 @@
     "firefox"
   ],
   "license": "MIT",
-  "author": "KeepSync",
+  "author": "Tabhaul",
   "scripts": {
     "build": "extension build --browser=chrome,firefox",
     "build:chrome": "extension build --browser=chrome",

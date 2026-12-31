@@ -3,11 +3,11 @@ package tests_test
 import (
 	"bufio"
 	"encoding/json"
-	"keepsync-server/internal/config"
 	"net/http"
 	"net/url"
 	"strings"
 	"sync"
+	"tabhaul-server/internal/config"
 	"testing"
 	"time"
 
@@ -126,14 +126,14 @@ func TestSSEStreamsChangesImmediately(t *testing.T) {
 func TestWebSocketOriginPolicy(t *testing.T) {
 	server := setupTestServerWith(t, func(cfg *config.Config) {
 		cfg.DevMode = true
-		cfg.AllowedOrigins = []string{"https://keepsync.example.com"}
+		cfg.AllowedOrigins = []string{"https://tabhaul.example.com"}
 	})
 	defer server.Close()
 	defer server.DB.Close()
 	_, token := activateDevMode(t, server, "alice@example.com")
 
 	for origin, want := range map[string]int{
-		"https://keepsync.example.com":                        http.StatusSwitchingProtocols,
+		"https://tabhaul.example.com":                         http.StatusSwitchingProtocols,
 		"chrome-extension://kobnigfjacfmmadligfappcnbhnliojm": http.StatusSwitchingProtocols,
 		"https://evil.example.com":                            http.StatusForbidden,
 	} {

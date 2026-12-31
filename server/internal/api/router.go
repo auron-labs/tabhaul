@@ -4,16 +4,16 @@ import (
 	"bufio"
 	"encoding/json"
 	"fmt"
-	"keepsync-server/internal/auth"
-	"keepsync-server/internal/config"
-	"keepsync-server/internal/mailer"
-	"keepsync-server/internal/storage"
 	"log"
 	"net"
 	"net/http"
 	"strconv"
 	"strings"
 	"sync"
+	"tabhaul-server/internal/auth"
+	"tabhaul-server/internal/config"
+	"tabhaul-server/internal/mailer"
+	"tabhaul-server/internal/storage"
 	"time"
 
 	"github.com/getsentry/sentry-go"
@@ -98,7 +98,7 @@ func (r *Router) setupRoutes() {
 	// paired with that account may request one.
 	auth.Handle("/pairing", r.authMiddleware(r.rateLimitMiddleware(http.HandlerFunc(r.createPairingCode)))).Methods("POST")
 	// Invite tokens are the SMTP-free bootstrap path.  Minted by the
-	// `keepsync-server invite` CLI and redeemed here.
+	// `tabhaul-server invite` CLI and redeemed here.
 	auth.HandleFunc("/invite", r.activateInvite).Methods("POST")
 
 	// /devices/register is intentionally NOT under the auth-required subrouter:
@@ -236,14 +236,14 @@ func (r *Router) metrics(w http.ResponseWriter, req *http.Request) {
 	if requestCount > 0 {
 		avg = requestDurationSum / requestCount
 	}
-	w.Write([]byte("# TYPE keepsync_requests_total counter\n"))
-	_, _ = fmt.Fprintf(w, "keepsync_requests_total %d\n", requestCount)
-	w.Write([]byte("# TYPE keepsync_request_errors_total counter\n"))
-	_, _ = fmt.Fprintf(w, "keepsync_request_errors_total %d\n", errorCount)
-	w.Write([]byte("# TYPE keepsync_request_duration_ms_sum counter\n"))
-	_, _ = fmt.Fprintf(w, "keepsync_request_duration_ms_sum %d\n", requestDurationSum)
-	w.Write([]byte("# TYPE keepsync_request_duration_ms_avg gauge\n"))
-	_, _ = fmt.Fprintf(w, "keepsync_request_duration_ms_avg %d\n", avg)
+	_, _ = w.Write([]byte("# TYPE tabhaul_requests_total counter\n"))
+	_, _ = fmt.Fprintf(w, "tabhaul_requests_total %d\n", requestCount)
+	_, _ = w.Write([]byte("# TYPE tabhaul_request_errors_total counter\n"))
+	_, _ = fmt.Fprintf(w, "tabhaul_request_errors_total %d\n", errorCount)
+	_, _ = w.Write([]byte("# TYPE tabhaul_request_duration_ms_sum counter\n"))
+	_, _ = fmt.Fprintf(w, "tabhaul_request_duration_ms_sum %d\n", requestDurationSum)
+	_, _ = w.Write([]byte("# TYPE tabhaul_request_duration_ms_avg gauge\n"))
+	_, _ = fmt.Fprintf(w, "tabhaul_request_duration_ms_avg %d\n", avg)
 }
 
 // requestLogger logs method/path/status for incoming requests.

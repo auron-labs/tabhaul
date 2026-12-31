@@ -6,11 +6,11 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"keepsync-server/internal/models"
 	"log"
 	"net/http"
 	"strconv"
 	"strings"
+	"tabhaul-server/internal/models"
 	"time"
 
 	"github.com/google/uuid"

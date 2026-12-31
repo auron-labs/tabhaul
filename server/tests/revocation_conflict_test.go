@@ -4,10 +4,10 @@ import (
 	"bytes"
 	"encoding/json"
 	"io"
-	"keepsync-server/internal/auth"
-	"keepsync-server/internal/config"
-	"keepsync-server/internal/models"
 	"net/http"
+	"tabhaul-server/internal/auth"
+	"tabhaul-server/internal/config"
+	"tabhaul-server/internal/models"
 	"testing"
 	"time"
 )

@@ -1,8 +1,8 @@
-# KeepSync
+# Tabhaul
 
 > Sync tabs across Chrome and Firefox browsers with a self-hosted server
 
-[![CI](https://github.com/aaronflorey/keepsync/actions/workflows/ci.yml/badge.svg)](https://github.com/aaronflorey/keepsync/actions/workflows/ci.yml)
+[![CI](https://github.com/aaronflorey/tabhaul/actions/workflows/ci.yml/badge.svg)](https://github.com/aaronflorey/tabhaul/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 > **⚠ Beta — This software is still in active development and testing.
@@ -100,7 +100,7 @@ Open `.env` and change the following for local testing:
 DOMAIN=localhost:8787
 ALLOWED_ORIGINS=*
 JWT_SECRET=dev-secret-please-change-at-least-32-chars-long
-DATABASE_URL=./data/keepsync.db
+DATABASE_URL=./data/tabhaul.db
 
 # Enable dev mode so /auth/magic-link returns the device token directly
 # (no SMTP needed).
@@ -123,7 +123,7 @@ cd server && go run ./cmd
 
 ```bash
 # Option C — build a binary
-cd server && go build -o keepsync-server ./cmd && ./keepsync-server
+cd server && go build -o tabhaul-server ./cmd && ./tabhaul-server
 ```
 
 On first boot (empty database) the server prints a banner with a **one-time
@@ -132,7 +132,7 @@ again on subsequent restarts.
 
 ```
 ==============================================================
-  KeepSync Server — FIRST-DEVICE BOOTSTRAP
+  Tabhaul Server — FIRST-DEVICE BOOTSTRAP
 ==============================================================
   Paste this token into the extension's "Invite token" field:
   <one-time invite token>
@@ -215,7 +215,7 @@ All settings are environment variables (see `.env.example` for the full list):
 | Variable | Default | Purpose |
 |---|---|---|
 | `SERVER_ADDRESS` | `:8787` | Listen address |
-| `DATABASE_URL` | `./data/keepsync.db` | SQLite path |
+| `DATABASE_URL` | `./data/tabhaul.db` | SQLite path |
 | `JWT_SECRET` | *(required, ≥32 chars)* | Signs device JWTs |
 | `DOMAIN` | — | Public hostname, used in magic-link URLs |
 | `ALLOWED_ORIGINS` | — | CORS allowlist (comma-separated). `*` is accepted only with `DEV_MODE=true` |
@@ -239,10 +239,10 @@ docker compose up -d         # server + Caddy reverse proxy with HTTPS
 ```
 
 Releases publish the server image to
-`ghcr.io/aaronflorey/keepsync-server`, and Compose uses `latest`. Set
-`KEEPSYNC_VERSION` to pin a release, or add `--build` to build from your checkout.
+`ghcr.io/aaronflorey/tabhaul-server`, and Compose uses `latest`. Set
+`TABHAUL_VERSION` to pin a release, or add `--build` to build from your checkout.
 Packaged Chrome and Firefox extensions are attached to each
-[release](https://github.com/aaronflorey/keepsync/releases).
+[release](https://github.com/aaronflorey/tabhaul/releases).
 
 ---
 
@@ -294,8 +294,8 @@ to that browser only. The source has no TypeScript or ES modules.
 
 MIT — see [LICENSE](LICENSE).
 
-KeepSync was created by [Lachlan Allison](https://github.com/lachlanallison) as
-[lachlanallison/keepsync](https://github.com/lachlanallison/keepsync). This fork
-keeps the original copyright notice and licence.
+Tabhaul is a fork of KeepSync, created by [Lachlan Allison](https://github.com/lachlanallison) as
+[lachlanallison/keepsync](https://github.com/lachlanallison/keepsync).
+Tabhaul keeps the original copyright notice and licence.
 
 **Questions?** Open an issue.

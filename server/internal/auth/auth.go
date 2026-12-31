@@ -7,11 +7,11 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"keepsync-server/internal/config"
-	"keepsync-server/internal/models"
-	"keepsync-server/internal/storage"
 	"strings"
 	"sync"
+	"tabhaul-server/internal/config"
+	"tabhaul-server/internal/models"
+	"tabhaul-server/internal/storage"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -654,7 +654,7 @@ func (s *Service) generateDeviceToken(userID, deviceID string) (string, time.Tim
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(expiresAt),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
-			Issuer:    "keepsync-server",
+			Issuer:    "tabhaul-server",
 		},
 	}
 

@@ -1,4 +1,4 @@
-// Cross-Browser Tab Sync - Background script
+// Tabhaul - Background script
 // Loaded after its dependencies, in the order manifest.json lists them under
 // background.scripts. The build bundles them into one service worker (Chrome) or
 // event page script (Firefox).
@@ -33,7 +33,7 @@ class BackgroundService {
     const svc = this;
 
     if (typeof self !== "undefined") {
-      self.keepSyncNotifyDeviceRevoked = () =>
+      self.tabhaulNotifyDeviceRevoked = () =>
         svc.clearPairingAfterServerRevoke("http_401");
     }
   }
@@ -688,7 +688,7 @@ class BackgroundService {
         }
 
         logger.info(
-          "[KeepSync:realtime] nudge: WebSocket not open; forcing reconnect"
+          "[Tabhaul:realtime] nudge: WebSocket not open; forcing reconnect"
         );
         this.startRealtimeListener({ force: true });
 
@@ -728,7 +728,7 @@ class BackgroundService {
 
       this._lastRealtimeNudgeStartedAt = now;
       this.dropStaleEventSourceIfNeeded();
-      logger.info("[KeepSync:realtime] nudge: reconnecting SSE", {
+      logger.info("[Tabhaul:realtime] nudge: reconnecting SSE", {
         hadSource: !!this.realtimeSource,
         readyState: this.realtimeSource && this.realtimeSource.readyState,
       });

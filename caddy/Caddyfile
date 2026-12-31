@@ -1,4 +1,4 @@
-# Caddyfile for KeepSync Server
+# Caddyfile for Tabhaul Server
 # Automatic HTTPS with Let's Encrypt
 
 {
@@ -19,14 +19,14 @@
     }
 
     # Reverse proxy to Go server
-    reverse_proxy keepsync-server:8787 {
+    reverse_proxy tabhaul-server:8787 {
         # SSE/WebSocket: avoid response buffering and long-stream quirks
         flush_interval -1
     }
 
     # Logging
     log {
-        output file /var/log/caddy/keepsync.log {
+        output file /var/log/caddy/tabhaul.log {
             roll_size 100mb
             roll_keep 5
             roll_keep_for 720h
@@ -63,7 +63,7 @@
 
     # Metrics endpoint (for monitoring)
     handle /metrics {
-        reverse_proxy keepsync-server:8787 {
+        reverse_proxy tabhaul-server:8787 {
             flush_interval -1
         }
     }

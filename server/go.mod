@@ -1,4 +1,4 @@
-module keepsync-server
+module tabhaul-server
 
 go 1.26.0
 

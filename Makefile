@@ -1,8 +1,8 @@
-# KeepSync Cross-Platform Makefile
+# Tabhaul Cross-Platform Makefile
 # Supports Windows (PowerShell), Linux, and macOS
 
 # Variables
-BINARY_NAME := keepsync-server
+BINARY_NAME := tabhaul-server
 SERVER_DIR := server
 EXTENSION_DIR := extension
 DIST_DIR := dist
@@ -26,7 +26,7 @@ endif
 # Default target
 .PHONY: help
 help:
-	@echo "KeepSync Build System"
+	@echo "Tabhaul Build System"
 	@echo "========================"
 	@echo ""
 	@echo "Available commands:"
@@ -132,8 +132,8 @@ dev-extension:
 .PHONY: docker
 docker:
 	@echo "Building Docker image..."
-	docker build -t keepsync-server:$(VERSION) ./$(SERVER_DIR)
-	docker tag keepsync-server:$(VERSION) keepsync-server:latest
+	docker build -t tabhaul-server:$(VERSION) ./$(SERVER_DIR)
+	docker tag tabhaul-server:$(VERSION) tabhaul-server:latest
 
 .PHONY: docker-run
 docker-run:
@@ -198,7 +198,7 @@ db-migrate:
 .PHONY: db-reset
 db-reset:
 	@echo "Resetting database..."
-	$(RM) $(SERVER_DIR)/data/keepsync.db*
+	$(RM) $(SERVER_DIR)/data/tabhaul.db*
 	$(MAKE) db-migrate
 
 # Cleanup targets

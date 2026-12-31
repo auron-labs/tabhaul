@@ -344,13 +344,13 @@ export const SetupTab = () => {
     <>
       <Section
         title="Connect to your server"
-        description="Point the extension at your self-hosted KeepSync server. The first time you boot the server it prints a one-shot invite token in the log — use that for your first device. After that, add more browsers from this same page with a pairing code."
+        description="Point the extension at your self-hosted Tabhaul server. The first time you boot the server it prints a one-shot invite token in the log — use that for your first device. After that, add more browsers from this same page with a pairing code."
       >
         <TextField
           label="Server URL"
           type="url"
           placeholder="http://localhost:8787"
-          help="The public URL of your KeepSync server (http or https)."
+          help="The public URL of your Tabhaul server (http or https)."
           required
           {...bind("serverUrl")}
         />
@@ -382,7 +382,7 @@ export const SetupTab = () => {
           <>
             Recommended for your <strong>first</strong> device. Copy the token
             from the server log (printed once on first boot) or generate one
-            with <code>keepsync-server invite --email you@example.com</code>.
+            with <code>tabhaul-server invite --email you@example.com</code>.
           </>
         }
       >

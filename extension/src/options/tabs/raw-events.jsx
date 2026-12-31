@@ -391,7 +391,7 @@ export const RawEvents = ({ active }) => {
       return;
     }
 
-    await downloadJson(matching, "keepsync-history.json");
+    await downloadJson(matching, "tabhaul-history.json");
   };
 
   const savePreference = async (update) => {

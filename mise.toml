@@ -30,7 +30,7 @@ depends = ["build:server", "build:extension"]
 [tasks.install]
 description = "Build the server and install it to ~/.local/bin"
 dir = "server"
-run = 'go build -o "$HOME/.local/bin/keepsync-server" ./cmd'
+run = 'go build -o "$HOME/.local/bin/tabhaul-server" ./cmd'
 
 [tasks.deps]
 description = "Install server and extension dependencies from the lockfiles"
@@ -65,7 +65,7 @@ depends = ["test:server", "test:extension"]
 [tasks."build:server"]
 description = "Build the server binary"
 dir = "server"
-run = "go build -o keepsync-server ./cmd"
+run = "go build -o tabhaul-server ./cmd"
 
 [tasks."build:extension"]
 description = "Build the Chrome and Firefox extensions, linting the Firefox one"

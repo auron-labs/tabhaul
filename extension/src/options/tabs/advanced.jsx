@@ -131,7 +131,7 @@ const Data = () => {
     try {
       await downloadJson(
         await storage.exportData(),
-        "keepsync-extension-backup.json"
+        "tabhaul-extension-backup.json"
       );
       notify("Export started");
     } catch (error) {

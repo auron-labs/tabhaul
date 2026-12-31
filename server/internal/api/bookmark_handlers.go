@@ -3,10 +3,10 @@ package api
 import (
 	"database/sql"
 	"encoding/json"
-	"keepsync-server/internal/models"
 	"log"
 	"net/http"
 	"strings"
+	"tabhaul-server/internal/models"
 )
 
 // getBookmarks handles GET /bookmarks.

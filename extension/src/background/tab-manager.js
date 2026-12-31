@@ -218,7 +218,7 @@
 
             if (typeof logger !== "undefined" && logger.info) {
               logger.info(
-                "[KeepSync:history] coalesced same-URL update (latest title); queue size",
+                "[Tabhaul:history] coalesced same-URL update (latest title); queue size",
                 storedEvents.length
               );
             }
@@ -233,7 +233,7 @@
 
         if (typeof logger !== "undefined" && logger.info) {
           logger.info(
-            "[KeepSync:history] queued tab event; queue size",
+            "[Tabhaul:history] queued tab event; queue size",
             storedEvents.length,
             {
               type: et,

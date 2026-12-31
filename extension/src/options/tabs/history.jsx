@@ -193,7 +193,7 @@ export const HistoryTab = ({ active }) => {
       return;
     }
 
-    await downloadJson(page.rows, "keepsync-tab-sessions.json");
+    await downloadJson(page.rows, "tabhaul-tab-sessions.json");
   };
 
   return (

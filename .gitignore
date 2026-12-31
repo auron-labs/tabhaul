@@ -115,7 +115,7 @@ out/
 
 # Project local runtime artifacts
 server/data/
-server/keepsync-server
+server/tabhaul-server
 server/banner.*
 *.db
 *.db-shm

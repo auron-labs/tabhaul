@@ -178,7 +178,7 @@
 
         if (!eventsResponse.acknowledged) {
           logger.warn(
-            "[KeepSync:history] doSync: upload not acknowledged, events stay queued",
+            "[Tabhaul:history] doSync: upload not acknowledged, events stay queued",
             { sent: batch.length, applied, conflicts }
           );
           break;
@@ -186,7 +186,7 @@
 
         await this.tabManager.removeQueuedEvents(batch);
         skipHistoryBackfillThisSync = true;
-        logger.info("[KeepSync:history] doSync: uploaded queued events", {
+        logger.info("[Tabhaul:history] doSync: uploaded queued events", {
           sent: batch.length,
           applied,
           conflicts,
@@ -214,7 +214,7 @@
         if (skipSnapshot) {
           if (typeof logger !== "undefined" && logger.info) {
             logger.info(
-              "[KeepSync:sync] doSync: skip POST /tabs/snapshot (tab state unchanged since last upload)"
+              "[Tabhaul:sync] doSync: skip POST /tabs/snapshot (tab state unchanged since last upload)"
             );
           }
         } else {
@@ -300,7 +300,7 @@
         }
       } else if (typeof logger !== "undefined" && logger.info) {
         logger.info(
-          "[KeepSync:sync] doSync: skip GET /tabs/current (throttled, nothing new to pull)"
+          "[Tabhaul:sync] doSync: skip GET /tabs/current (throttled, nothing new to pull)"
         );
       }
 
@@ -321,21 +321,21 @@
           if (n > 0) {
             await this.storage.setHistoryEventsCache(hist.items);
             logger.info(
-              "[KeepSync:history] doSync:cache updated",
+              "[Tabhaul:history] doSync:cache updated",
               n,
               "row(s) from GET /history"
             );
           } else {
             logger.warn(
-              "[KeepSync:history] doSync:GET /history returned 0 items — if History is empty, visit a few http(s) pages and check POST /tabs/events (applied) in service worker"
+              "[Tabhaul:history] doSync:GET /history returned 0 items — if History is empty, visit a few http(s) pages and check POST /tabs/events (applied) in service worker"
             );
           }
         } catch (error) {
-          logger.warn("[KeepSync:history] doSync: cache refresh failed", error);
+          logger.warn("[Tabhaul:history] doSync: cache refresh failed", error);
         }
       } else if (typeof logger !== "undefined" && logger.info) {
         logger.info(
-          "[KeepSync:sync] doSync: skip GET /history (throttled, no new events this sync)"
+          "[Tabhaul:sync] doSync: skip GET /history (throttled, no new events this sync)"
         );
       }
 
@@ -642,7 +642,7 @@
         }
       } catch (error) {
         logger.warn(
-          "[KeepSync:history] history.search (promise) failed:",
+          "[Tabhaul:history] history.search (promise) failed:",
           error
         );
       }
@@ -668,7 +668,7 @@
       if (opts.skipBecauseTabQueueFlushed === true) {
         if (typeof logger !== "undefined" && logger.info) {
           logger.info(
-            "[KeepSync:history] skip browser backfill (tab event queue was flushed this sync)"
+            "[Tabhaul:history] skip browser backfill (tab event queue was flushed this sync)"
           );
         }
 
@@ -749,7 +749,7 @@
           const resp = await this.apiClient.uploadEvents({ events: chunk });
 
           if (typeof logger !== "undefined" && logger.info) {
-            logger.info("[KeepSync:history] backfill chunk", {
+            logger.info("[Tabhaul:history] backfill chunk", {
               gapMs: now - lastAct,
               sent: chunk.length,
               applied: resp && resp.appliedCount,
@@ -759,7 +759,7 @@
 
         await this.storage.set("lastExtensionActivityAt", now);
       } catch (error) {
-        logger.warn("[KeepSync:history] backfill upload failed:", error);
+        logger.warn("[Tabhaul:history] backfill upload failed:", error);
       }
     }
   }
