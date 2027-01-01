@@ -3,7 +3,6 @@
   "name": "Tabhaul",
   "version": "1.0.0",
   "description": "Sync tabs across Chrome and Firefox browsers with self-hosted server",
-
   "chromium:permissions": [
     "tabs",
     "storage",
@@ -21,15 +20,18 @@
     "bookmarks",
     "history"
   ],
-
-  "chromium:host_permissions": ["http://localhost/*"],
-  "chromium:optional_host_permissions": ["https://*/*", "http://*/*"],
+  "chromium:host_permissions": [
+    "http://localhost/*"
+  ],
+  "chromium:optional_host_permissions": [
+    "https://*/*",
+    "http://*/*"
+  ],
   "firefox:host_permissions": [
     "http://localhost/*",
     "https://*/*",
     "http://*/*"
   ],
-
   "background": {
     "scripts": [
       "shared/logger.js",
@@ -42,38 +44,35 @@
       "src/background/background.js"
     ]
   },
-
   "icons": {
     "16": "icons/icon-16.png",
     "32": "icons/icon-32.png",
     "48": "icons/icon-48.png",
     "128": "icons/icon-128.png"
   },
-
   "action": {
     "default_popup": "src/popup/popup.html",
     "default_title": "Tabhaul",
     "default_icon": "icons/icon.svg"
   },
-
   "options_ui": {
     "page": "src/options/options.html",
     "open_in_tab": true
   },
-
   "content_security_policy": {
     "extension_pages": "script-src 'self'; object-src 'self'"
   },
-
   "author": "Tabhaul",
   "homepage_url": "https://github.com/aaronflorey/tabhaul",
-
   "firefox:browser_specific_settings": {
     "gecko": {
       "id": "tabhaul@aaronflorey",
       "strict_min_version": "140.0",
       "data_collection_permissions": {
-        "required": ["bookmarksInfo", "browsingActivity"]
+        "required": [
+          "bookmarksInfo",
+          "browsingActivity"
+        ]
       }
     },
     "gecko_android": {
